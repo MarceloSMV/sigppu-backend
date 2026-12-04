@@ -1,0 +1,6 @@
+@SIGPPU.Api_HostAddress = http://localhost:5181
+
+GET {{SIGPPU.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

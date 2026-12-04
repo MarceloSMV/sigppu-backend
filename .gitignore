@@ -1,0 +1,34 @@
+# Secretos y configuración local — NUNCA versionar
+keys.txt
+.env
+.env.local
+*.env.local
+appsettings.*.local.json
+appsettings.Development.json
+secrets.json
+*.user
+
+# Almacenamiento local (falso de R2) y correos de desarrollo
+storage/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Rider / JetBrains
+.idea/
+*.dotCover/
+
+# Test results
+TestResults/
+
+# Build outputs
+artifacts/
+*.nupkg
+
+# OS
+.DS_Store
+Thumbs.db
