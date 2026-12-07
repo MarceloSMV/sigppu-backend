@@ -1,8 +1,11 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoAsignado : IEstadoExpediente
+// El docente asignado evalua por puntos de la guia (RF-17, RN-09).
+public sealed class EstadoAsignado : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Asignado;
+    public override EstadoExpediente Nombre => EstadoExpediente.Asignado;
 
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [EstadoExpediente.EnVerificacionPresidente];
+    public override EstadoExpediente SolicitarSugerenciaEvaluacion() => Nombre;
+
+    public override EstadoExpediente EmitirInformeEvaluacion() => EstadoExpediente.EnVerificacionPresidente;
 }

@@ -11,7 +11,7 @@ public record ConfirmarAccesoPeticion(string Token, bool FueElUsuario);
 public class ConfirmarAccesoCasoUso(
     ITokenConfirmacionAccesoRepositorio tokensConfirmacion,
     ITokenDesbloqueoCuentaRepositorio tokensDesbloqueo,
-    IEstudianteRepositorio estudiantes,
+    IPracticanteRepositorio practicantes,
     IHashContrasenas hashContrasenas,
     IRelojSistema reloj,
     IServicioNotificaciones notificaciones)
@@ -37,19 +37,19 @@ public class ConfirmarAccesoCasoUso(
         token.MarcarUsado();
         await tokensConfirmacion.GuardarCambiosAsync(cancelacion);
 
-        var estudiante = await estudiantes.BuscarPorIdAsync(token.EstudianteId, cancelacion)
+        var estudiante = await practicantes.BuscarPorIdAsync(token.EstudianteId, cancelacion)
             ?? throw new ExcepcionDominio("El estudiante no existe.");
 
         if (peticion.FueElUsuario)
         {
             estudiante.Reactivar();
-            var codigoPlano = AutorregistrarEstudianteCasoUso.GenerarCodigoDeSeisDigitos();
+            var codigoPlano = IniciarAutorregistroEstudianteCasoUso.GenerarCodigoDeSeisDigitos();
             estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora, VigenciaCodigo);
-            await estudiantes.GuardarCambiosAsync(cancelacion);
+            await practicantes.GuardarCambiosAsync(cancelacion);
 
             await notificaciones.EnviarAsync(
-                estudiante.Correo.Valor, "SIGPPU: nuevo codigo de verificacion",
-                $"Tu cuenta fue reactivada. Tu nuevo codigo es {codigoPlano}. Vence en 5 minutos.", cancelacion);
+                estudiante.Correo.Valor, "SIGPPU: nuevo código de verificación",
+                $"Tu cuenta fue reactivada. Tu nuevo código es {codigoPlano}. Vence en 5 minutos.", cancelacion);
         }
         else
         {

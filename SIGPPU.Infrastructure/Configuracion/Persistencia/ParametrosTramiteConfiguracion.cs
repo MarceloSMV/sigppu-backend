@@ -21,6 +21,7 @@ public class ParametrosTramiteConfiguracion : IEntityTypeConfiguration<Parametro
         builder.Property(p => p.TamanoMaximoMb).HasColumnName("tamano_maximo_mb");
         builder.Property(p => p.CicloMinimo).HasColumnName("ciclo_minimo");
         builder.Property(p => p.CreditosMinimos).HasColumnName("creditos_minimos");
+        builder.Property(p => p.HorasMinimas).HasColumnName("horas_minimas").HasDefaultValue(300);
 
         builder.Property(p => p.RequisitosObligatorios)
             .HasColumnName("requisitos_obligatorios")

@@ -1,23 +1,149 @@
+using System.Text.Json;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using SIGPPU.Application.Configuracion.Contratos;
 using SIGPPU.Domain.Prerrevision;
 
 namespace SIGPPU.Infrastructure.Prerrevision.Reglas;
 
-internal interface IEstrategiaRegla
+// Patron Strategy: cada tipo de regla de la guia (ReglaPrerrevision.Tipo) tiene su estrategia. Las estrategias se
+// descubren y registran solas por inyeccion de dependencias (ver DependencyInjection), asi que una regla nueva es
+// solo una clase nueva; sus valores (fuente, tamano, secciones...) viven en ParametrosJson, editables sin redeploy.
+public interface IEstrategiaRegla
 {
     string Tipo { get; }
 
-    IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla);
+    string Describir(ReglaPrerrevisionDto regla);
+
+    IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, ReglaPrerrevisionDto regla);
+}
+
+// Elemento: el parrafo, fragmento o tabla del .docx donde esta el problema (null = todo el documento).
+// Lo usa el anotador para poner el comentario de Word en el lugar exacto.
+public sealed record HallazgoRegla(string Ubicacion, string Descripcion, Severidad Severidad, OpenXmlElement? Elemento);
+
+public sealed class DocumentoEvaluado(Body cuerpo)
+{
+    private readonly Dictionary<Paragraph, int> _indice = cuerpo.Elements<Paragraph>()
+        .Select((parrafo, posicion) => (parrafo, posicion))
+        .ToDictionary(x => x.parrafo, x => x.posicion);
+
+    public Body Cuerpo { get; } = cuerpo;
+
+    public IReadOnlyList<Paragraph> Parrafos { get; } = cuerpo.Elements<Paragraph>().ToList();
+
+    public string Ubicar(Paragraph parrafo)
+    {
+        if (!_indice.TryGetValue(parrafo, out var posicion))
+        {
+            return "Tabla";
+        }
+
+        var texto = parrafo.InnerText.Trim();
+        var extracto = texto.Length > 40 ? texto[..40] + "..." : texto;
+        return extracto.Length == 0 ? $"Parrafo {posicion + 1}" : $"Parrafo {posicion + 1} (\"{extracto}\")";
+    }
+}
+
+// Patron Template Method: el esqueleto (leer los parametros de la regla y evaluar) es comun; cada regla concreta
+// solo implementa los pasos que cambian.
+internal abstract class ReglaBase : IEstrategiaRegla
+{
+    private static readonly JsonElement SinParametros = JsonDocument.Parse("{}").RootElement;
+
+    public abstract string Tipo { get; }
+
+    public string Describir(ReglaPrerrevisionDto regla) => Describir(LeerParametros(regla));
+
+    public IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, ReglaPrerrevisionDto regla) =>
+        Evaluar(documento, LeerParametros(regla));
+
+    protected abstract string Describir(JsonElement parametros);
+
+    protected abstract IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros);
+
+    protected static string Texto(JsonElement parametros, string nombre, string predeterminado) =>
+        parametros.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString()! : predeterminado;
+
+    protected static decimal Numero(JsonElement parametros, string nombre, decimal predeterminado) =>
+        parametros.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.Number ? valor.GetDecimal() : predeterminado;
+
+    protected static IReadOnlyList<string> Lista(JsonElement parametros, string nombre) =>
+        parametros.TryGetProperty(nombre, out var valor) && valor.ValueKind == JsonValueKind.Array
+            ? valor.EnumerateArray().Select(e => e.GetString() ?? string.Empty).Where(e => e.Length > 0).ToList()
+            : [];
+
+    private static JsonElement LeerParametros(ReglaPrerrevisionDto regla) =>
+        string.IsNullOrWhiteSpace(regla.ParametrosJson) ? SinParametros : JsonDocument.Parse(regla.ParametrosJson).RootElement;
+}
+
+// Template Method para reglas que revisan el formato de cada fragmento de texto (fuente, tamano, color).
+// Agrupa por parrafo: un hallazgo por parrafo afectado, no uno por fragmento.
+internal abstract class ReglaPorFragmento : ReglaBase
+{
+    protected abstract Severidad Severidad { get; }
+
+    protected abstract string? Verificar(RunProperties? propiedades, JsonElement parametros);
+
+    protected sealed override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
+    {
+        foreach (var parrafo in documento.Cuerpo.Descendants<Paragraph>())
+        {
+            var problema = parrafo.Descendants<Run>()
+                .Where(fragmento => !string.IsNullOrWhiteSpace(fragmento.InnerText))
+                .Select(fragmento => Verificar(fragmento.RunProperties, parametros))
+                .FirstOrDefault(mensaje => mensaje is not null);
+
+            if (problema is not null)
+            {
+                yield return new HallazgoRegla(documento.Ubicar(parrafo), problema, Severidad, parrafo);
+            }
+        }
+    }
+}
+
+// Template Method para reglas que revisan propiedades de cada parrafo con texto (interlineado, alineacion).
+internal abstract class ReglaPorParrafo : ReglaBase
+{
+    protected abstract Severidad Severidad { get; }
+
+    protected abstract string? Verificar(Paragraph parrafo, JsonElement parametros);
+
+    protected sealed override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
+    {
+        foreach (var parrafo in documento.Parrafos.Where(p => !string.IsNullOrWhiteSpace(p.InnerText)))
+        {
+            var problema = Verificar(parrafo, parametros);
+            if (problema is not null)
+            {
+                yield return new HallazgoRegla(documento.Ubicar(parrafo), problema, Severidad, parrafo);
+            }
+        }
+    }
 }
 
 internal static class TextoParrafo
 {
-    public static string Normalizar(Paragraph parrafo) =>
-        Quitar(parrafo.InnerText.Trim());
+    public static string Normalizar(Paragraph parrafo) => Quitar(parrafo.InnerText.Trim());
 
     public static string Quitar(string texto) => texto
         .Replace("á", "a").Replace("é", "e").Replace("í", "i").Replace("ó", "o").Replace("ú", "u")
         .Replace("Á", "A").Replace("É", "E").Replace("Í", "I").Replace("Ó", "O").Replace("Ú", "U")
         .ToLowerInvariant();
+
+    // "capitulo i" no debe coincidir con "capitulo ii", ni "1.1" con "1.10": despues de la palabra no puede seguir
+    // otra letra o digito.
+    public static bool EmpiezaCon(string textoNormalizado, string palabra)
+    {
+        var buscada = Quitar(palabra);
+        if (!textoNormalizado.StartsWith(buscada, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return textoNormalizado.Length == buscada.Length || !char.IsLetterOrDigit(textoNormalizado[buscada.Length]);
+    }
+
+    public static bool EsTitulo(Paragraph parrafo) =>
+        parrafo.ParagraphProperties?.ParagraphStyleId?.Val?.Value?.StartsWith("Heading", StringComparison.OrdinalIgnoreCase) ?? false;
 }

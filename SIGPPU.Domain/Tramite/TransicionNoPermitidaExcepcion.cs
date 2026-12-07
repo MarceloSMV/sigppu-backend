@@ -1,9 +1,10 @@
 namespace SIGPPU.Domain.Tramite;
 
-public class TransicionNoPermitidaExcepcion(EstadoExpediente desde, EstadoExpediente hacia)
-    : Exception($"No se puede transicionar de {desde} a {hacia}.")
+// Operacion que el estado actual del expediente no admite (patron State). La API la traduce a HTTP 409.
+public class TransicionNoPermitidaExcepcion(EstadoExpediente estado, string operacion)
+    : Exception($"No se puede {operacion} cuando el expediente está en estado {estado}.")
 {
-    public EstadoExpediente Desde { get; } = desde;
+    public EstadoExpediente Estado { get; } = estado;
 
-    public EstadoExpediente Hacia { get; } = hacia;
+    public string Operacion { get; } = operacion;
 }

@@ -3,25 +3,32 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-public record RegistrarExpedientePeticion(string EmpresaNombre, string? EmpresaRuc, DateOnly PracticaInicio, DateOnly? PracticaFin);
+public record RequisitosTramiteDto(
+    IReadOnlyList<TipoDocumento> Documentos,
+    int DuracionMinimaMeses,
+    int HorasMinimas,
+    int TamanoMaximoMb);
 
 public record ExpedienteResumenDto(
     Guid Id,
-    string EmpresaNombre,
     EstadoExpediente Estado,
     bool EsReiterativo,
     DateTime FechaRegistro,
-    DateTime? FechaPresentacion);
+    DateTime? FechaPresentacion,
+    string? EstudianteCodigo = null,
+    string? EstudianteNombre = null,
+    bool DevolucionPorNotificar = false);
 
 public record DocumentoExpedienteDto(Guid Id, TipoDocumento Tipo, string NombreOriginal, long TamanoBytes, DateTime FechaCarga);
 
 public record ExpedienteDetalleDto(
     Guid Id,
-    string EmpresaNombre,
-    string? EmpresaRuc,
     EstadoExpediente Estado,
     bool EsReiterativo,
     DateTime FechaRegistro,
     DateTime? FechaPresentacion,
     IReadOnlyList<DocumentoExpedienteDto> Documentos,
-    int VersionesInforme);
+    int EntregaInforme,
+    string? EstudianteCodigo,
+    string? EstudianteNombre,
+    bool DevolucionPorNotificar = false);

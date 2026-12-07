@@ -13,67 +13,61 @@ public class PrerrevisionServicio(
     IConsultaConfiguracion configuracion,
     IAlmacenArchivos almacen,
     IEvaluadorReglasDeterministas evaluador,
+    IAnotadorInforme anotador,
     IExtractorTextoAnonimo extractor,
-    IServicioIA servicioIA,
+    IAsistenteIA asistenteIA,
+    IClasificacionInformeRepositorio clasificaciones,
     IRelojSistema reloj) : IServicioPrerrevision
 {
     private const string TipoReglaIA = "SugerenciaIA";
+    private const int EjemplosPorRegla = 5;
 
     public async Task<PrerrevisionResumenDto> PrerrevisarAsync(
         VersionInformeId versionId, string claveArchivo, CancellationToken cancelacion = default)
     {
         var cronometro = Stopwatch.StartNew();
-        var reglas = await configuracion.ObtenerReglasActivasAsync(cancelacion);
-        var reglasDeterministas = reglas.Where(r => r.Tipo != TipoReglaIA).ToList();
-        var reglaIA = reglas.FirstOrDefault(r => r.Tipo == TipoReglaIA);
+        var inicio = reloj.UtcAhora;
+        var (reglasFormato, usarIA) = await ObtenerReglasAsync(cancelacion);
 
-        var incumplimientos = new List<Domain.Prerrevision.Incumplimiento>();
-
-        using (var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion))
+        IReadOnlyList<ReglaEvaluadaDto> evaluadas;
+        await using (var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion))
         {
-            incumplimientos.AddRange(evaluador.Evaluar(contenido, reglasDeterministas));
+            evaluadas = evaluador.Evaluar(contenido, reglasFormato);
         }
 
+        var incumplimientos = evaluadas.SelectMany(e => e.Incumplimientos).ToList();
         var modalidad = ModalidadPrerrevision.Automatica;
         string? motivoManual = null;
 
-        if (reglaIA is not null)
+        if (usarIA)
         {
             try
             {
                 string texto;
-                using (var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion))
+                await using (var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion))
                 {
                     texto = extractor.ExtraerDespuesDeCaratula(contenido);
                 }
 
-                var hallazgos = await servicioIA.AnalizarAsync(texto, cancelacion);
-                incumplimientos.AddRange(hallazgos.Select(h => Domain.Prerrevision.Incumplimiento.DeIA(
-                    h.Ubicacion, h.Descripcion, Enum.Parse<Severidad>(h.Severidad))));
+                var hallazgos = await asistenteIA.RevisarContenidoAsync(texto, cancelacion);
+                incumplimientos.AddRange(hallazgos.Select(h => Incumplimiento.DeIA(
+                    Recortar(h.Ubicacion), h.Descripcion, Enum.TryParse<Severidad>(h.Severidad, out var s) ? s : Severidad.Sugerencia)));
             }
             catch (Exception)
             {
                 modalidad = ModalidadPrerrevision.Manual;
-                motivoManual = "El servicio de inteligencia artificial no respondio; se registraron solo las reglas deterministas (RN-06).";
+                motivoManual = "El servicio de inteligencia artificial no respondio; se evaluaron solo las reglas de formato (RN-06).";
             }
         }
 
-        cronometro.Stop();
-
-        var existente = await prerrevisiones.BuscarPorVersionAsync(versionId, cancelacion);
-        if (existente is null)
-        {
-            var prerrevision = Domain.Prerrevision.Prerrevision.Crear(
-                versionId, modalidad, motivoManual, incumplimientos, reloj.UtcAhora, cronometro.ElapsedMilliseconds);
-            await prerrevisiones.AgregarAsync(prerrevision, cancelacion);
-        }
-
+        // Sin historial (D-28): la nueva prerrevision reemplaza a la anterior del mismo informe.
+        await prerrevisiones.EliminarPorVersionAsync(versionId, cancelacion);
+        var prerrevision = Domain.Prerrevision.Prerrevision.Crear(
+            versionId, modalidad, motivoManual, incumplimientos, inicio, cronometro.ElapsedMilliseconds);
+        await prerrevisiones.AgregarAsync(prerrevision, cancelacion);
         await prerrevisiones.GuardarCambiosAsync(cancelacion);
 
-        return new PrerrevisionResumenDto(
-            modalidad,
-            motivoManual,
-            incumplimientos.Select(i => new IncumplimientoDto(i.Origen.ToString(), i.Ubicacion, i.Descripcion, i.Severidad)).ToList());
+        return Resumir(prerrevision, evaluadas);
     }
 
     public async Task<PrerrevisionResumenDto?> ConsultarAsync(VersionInformeId versionId, CancellationToken cancelacion = default)
@@ -84,11 +78,76 @@ public class PrerrevisionServicio(
             return null;
         }
 
+        var (reglasFormato, _) = await ObtenerReglasAsync(cancelacion);
+        return Resumir(prerrevision, evaluador.Describir(reglasFormato));
+    }
+
+    public async Task<byte[]> AnotarInformeAsync(VersionInformeId versionId, string claveArchivo, CancellationToken cancelacion = default)
+    {
+        var (reglasFormato, _) = await ObtenerReglasAsync(cancelacion);
+        var prerrevision = await prerrevisiones.BuscarPorVersionAsync(versionId, cancelacion);
+        var sugerencias = prerrevision?.Incumplimientos
+            .Where(i => i.Origen == OrigenIncumplimiento.IA)
+            .Select(i => new HallazgoIADto(i.Ubicacion, i.Descripcion, i.Severidad.ToString()))
+            .ToList() ?? [];
+
+        await using var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion);
+        return anotador.Anotar(contenido, reglasFormato, sugerencias);
+    }
+
+    public async Task<string> ExtraerSeccionAsync(
+        string claveArchivo, IReadOnlyList<string> inicios, IReadOnlyList<string> limites, int maximoCaracteres,
+        CancellationToken cancelacion = default)
+    {
+        await using var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion);
+        return extractor.ExtraerSeccion(contenido, inicios, limites, maximoCaracteres);
+    }
+
+    public async Task DescartarAsync(VersionInformeId versionId, CancellationToken cancelacion = default)
+    {
+        // El informe reemplazado se descarta con todo lo que se dedujo de el (prerrevision y clasificacion de area).
+        await prerrevisiones.EliminarPorVersionAsync(versionId, cancelacion);
+        await clasificaciones.EliminarPorVersionAsync(versionId, cancelacion);
+        await prerrevisiones.GuardarCambiosAsync(cancelacion);
+    }
+
+    private async Task<(IReadOnlyList<ReglaPrerrevisionDto> Formato, bool UsarIA)> ObtenerReglasAsync(CancellationToken cancelacion)
+    {
+        var reglas = await configuracion.ObtenerReglasActivasAsync(cancelacion);
+        return (reglas.Where(r => r.Tipo != TipoReglaIA).OrderBy(r => r.Codigo).ToList(), reglas.Any(r => r.Tipo == TipoReglaIA));
+    }
+
+    private static PrerrevisionResumenDto Resumir(Domain.Prerrevision.Prerrevision prerrevision, IReadOnlyList<ReglaEvaluadaDto> reglas)
+    {
+        var filas = reglas.Select(regla =>
+        {
+            var propios = prerrevision.Incumplimientos.Where(i => i.ReglaId == regla.Regla.Id).ToList();
+            return new ReglaResultadoDto(
+                regla.Regla.Codigo,
+                regla.Descripcion,
+                regla.Evaluable,
+                regla.Evaluable && propios.Count == 0,
+                propios.Count == 0 ? null : propios.Min(i => i.Severidad),
+                propios.Count,
+                propios.Take(EjemplosPorRegla).Select(i => $"{i.Ubicacion}: {i.Descripcion}").ToList());
+        }).ToList();
+
+        var evaluables = filas.Where(f => f.Evaluable).ToList();
+        var sugerencias = prerrevision.Incumplimientos
+            .Where(i => i.Origen == OrigenIncumplimiento.IA)
+            .Select(i => new IncumplimientoDto(i.Origen.ToString(), i.Ubicacion, i.Descripcion, i.Severidad))
+            .ToList();
+
         return new PrerrevisionResumenDto(
             prerrevision.Modalidad,
             prerrevision.MotivoManual,
-            prerrevision.Incumplimientos
-                .Select(i => new IncumplimientoDto(i.Origen.ToString(), i.Ubicacion, i.Descripcion, i.Severidad))
-                .ToList());
+            prerrevision.FechaInicio,
+            evaluables.All(f => f.Cumple),
+            evaluables.Count(f => f.Cumple),
+            evaluables.Count,
+            filas,
+            sugerencias);
     }
+
+    private static string Recortar(string texto) => texto.Length <= 200 ? texto : texto[..197] + "...";
 }

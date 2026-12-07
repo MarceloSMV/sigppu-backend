@@ -23,7 +23,6 @@ public class DocenteConfiguracion : IEntityTypeConfiguration<Docente>
             .HasColumnName("correo")
             .HasMaxLength(200)
             .IsRequired();
-        builder.HasIndex(d => d.Correo).IsUnique();
 
         builder.Property(d => d.HashContrasena).HasColumnName("hash_contrasena").IsRequired();
         builder.Property(d => d.Nombres).HasColumnName("nombres").HasMaxLength(200).IsRequired();

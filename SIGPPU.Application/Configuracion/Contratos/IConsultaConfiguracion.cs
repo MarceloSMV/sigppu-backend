@@ -8,7 +8,12 @@ public interface IConsultaConfiguracion
 
     Task<IReadOnlyList<PuntoEstructuraDto>> ObtenerPuntosEstructuraVigentesAsync(CancellationToken cancelacion = default);
 
-    Task<IReadOnlyList<ItemObservacionDto>> ObtenerItemsBancoVigentesAsync(CancellationToken cancelacion = default);
 
     Task<IReadOnlyList<ReglaPrerrevisionDto>> ObtenerReglasActivasAsync(CancellationToken cancelacion = default);
+
+    // Catalogo de areas de especializacion activas, en su orden de presentacion.
+    Task<IReadOnlyList<AreaEspecializacionDto>> ObtenerAreasEspecializacionAsync(CancellationToken cancelacion = default);
+
+    // Areas declaradas por cada docente (solo los que tienen perfil).
+    Task<IReadOnlyList<AreasDocenteDto>> ObtenerAreasDocentesAsync(CancellationToken cancelacion = default);
 }

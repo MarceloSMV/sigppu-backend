@@ -8,7 +8,10 @@ public record ConfigurarParametrosPeticion(
     int DuracionMinimaMeses,
     int PlazoSubsanacionDiasHabiles,
     int TamanoMaximoMb,
-    IReadOnlyList<TipoDocumento> RequisitosObligatorios);
+    IReadOnlyList<TipoDocumento> RequisitosObligatorios,
+    int CicloMinimo = 6,
+    int CreditosMinimos = 141,
+    int HorasMinimas = 300);
 
 public class ConfigurarParametrosCasoUso(IParametrosTramiteRepositorio parametros)
 {
@@ -18,7 +21,10 @@ public class ConfigurarParametrosCasoUso(IParametrosTramiteRepositorio parametro
             peticion.DuracionMinimaMeses,
             peticion.PlazoSubsanacionDiasHabiles,
             peticion.TamanoMaximoMb,
-            peticion.RequisitosObligatorios);
+            peticion.RequisitosObligatorios,
+            peticion.CicloMinimo,
+            peticion.CreditosMinimos,
+            peticion.HorasMinimas);
 
         await parametros.AgregarAsync(nuevos, cancelacion);
         await parametros.GuardarCambiosAsync(cancelacion);

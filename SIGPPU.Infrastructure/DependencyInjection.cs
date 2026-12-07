@@ -2,7 +2,9 @@ using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SIGPPU.Application.Comun.Eventos;
 using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Configuracion.Puertos;
 using SIGPPU.Application.Identidad.Puertos;
@@ -12,13 +14,18 @@ using SIGPPU.Application.Prerrevision.Puertos;
 using SIGPPU.Application.Tramite.Puertos;
 using SIGPPU.Infrastructure.Comun;
 using SIGPPU.Infrastructure.Comun.Almacenamiento;
+using SIGPPU.Infrastructure.Comun.Eventos;
 using SIGPPU.Infrastructure.Comun.Notificaciones;
 using SIGPPU.Infrastructure.Comun.Persistencia;
 using SIGPPU.Infrastructure.Comun.Seguridad;
 using SIGPPU.Infrastructure.Configuracion.Persistencia;
 using SIGPPU.Infrastructure.Identidad.Persistencia;
+using SIGPPU.Infrastructure.Identidad.Universidad;
 using SIGPPU.Infrastructure.Prerrevision;
+using SIGPPU.Infrastructure.Prerrevision.IA;
 using SIGPPU.Infrastructure.Prerrevision.Persistencia;
+using SIGPPU.Infrastructure.Prerrevision.Reglas;
+using SIGPPU.Infrastructure.Tramite;
 using SIGPPU.Infrastructure.Tramite.Persistencia;
 
 namespace SIGPPU.Infrastructure;
@@ -27,11 +34,13 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<IDespachadorEventosDominio, DespachadorEventosDominio>();
         services.AddDbContext<SigppuDbContext>(opciones =>
             opciones.UseNpgsql(configuration.GetConnectionString("Sigppu")));
 
         services.Configure<JwtOpciones>(configuration.GetSection(JwtOpciones.Seccion));
-        services.Configure<GeminiOpciones>(configuration.GetSection(GeminiOpciones.Seccion));
+        services.Configure<IAOpciones>(configuration.GetSection(IAOpciones.Seccion));
+        services.Configure<OllamaOpciones>(configuration.GetSection(OllamaOpciones.Seccion));
         services.Configure<R2Opciones>(configuration.GetSection(R2Opciones.Seccion));
         services.Configure<SmtpOpciones>(configuration.GetSection(SmtpOpciones.Seccion));
 
@@ -43,27 +52,48 @@ public static class DependencyInjection
         AgregarNotificaciones(services, configuration);
         AgregarInteligenciaArtificial(services, configuration);
 
-        services.AddScoped<IEstudianteRepositorio, EstudianteRepositorio>();
+        services.AddScoped<IPracticanteRepositorio, PracticanteRepositorio>();
         services.AddScoped<IDocenteRepositorio, DocenteRepositorio>();
         services.AddScoped<ISecretariaRepositorio, SecretariaRepositorio>();
         services.AddScoped<ITokenRecuperacionRepositorio, TokenRecuperacionRepositorio>();
         services.AddScoped<ITokenConfirmacionAccesoRepositorio, TokenConfirmacionAccesoRepositorio>();
         services.AddScoped<ITokenDesbloqueoCuentaRepositorio, TokenDesbloqueoCuentaRepositorio>();
-        services.AddSingleton<IRepositorioEstudiantesUniversidad, SIGPPU.Infrastructure.Identidad.EstudiantesUniversidadProxyLocal>();
+        // Base de datos de la universidad (padron de estudiantes, solo lectura). Mientras no haya acceso al sistema real,
+        // ConnectionStrings:Universidad puede faltar y se usa la misma base, donde el simulador crea universidad.estudiantes.
+        services.AddDbContext<UniversidadDbContext>(opciones =>
+            opciones.UseNpgsql(configuration.GetConnectionString("Universidad") ?? configuration.GetConnectionString("Sigppu"))
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+        services.AddScoped<IRepositorioEstudiantesUniversidad, EstudiantesUniversidadRepositorio>();
         services.AddScoped<IExpedienteRepositorio, ExpedienteRepositorio>();
+        services.AddScoped<IBorradorEvaluacionRepositorio, BorradorEvaluacionRepositorio>();
+        services.AddScoped<ICodigoFirmaRepositorio, CodigoFirmaRepositorio>();
         services.AddScoped<IRegistroTrazabilidadRepositorio, RegistroTrazabilidadRepositorio>();
+        services.AddScoped<SIGPPU.Application.Notificaciones.Puertos.IMensajeSalidaRepositorio, SIGPPU.Infrastructure.Notificaciones.Persistencia.MensajeSalidaRepositorio>();
 
         services.AddScoped<IComisionRepositorio, ComisionRepositorio>();
         services.AddScoped<IGuiaRepositorio, GuiaRepositorio>();
-        services.AddScoped<IBancoObservacionesRepositorio, BancoObservacionesRepositorio>();
         services.AddScoped<IParametrosTramiteRepositorio, ParametrosTramiteRepositorio>();
+        services.AddScoped<IAreaEspecializacionRepositorio, AreaEspecializacionRepositorio>();
+        services.AddScoped<IPerfilDocenteRepositorio, PerfilDocenteRepositorio>();
 
         services.AddScoped<IPrerrevisionRepositorio, PrerrevisionRepositorio>();
+        services.AddScoped<IClasificacionInformeRepositorio, ClasificacionInformeRepositorio>();
+        // Strategy: cada clase que implemente IEstrategiaRegla se registra sola; una regla nueva no toca este archivo.
+        foreach (var estrategia in typeof(IEstrategiaRegla).Assembly.GetTypes()
+                     .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEstrategiaRegla).IsAssignableFrom(t)))
+        {
+            services.AddSingleton(typeof(IEstrategiaRegla), estrategia);
+        }
+
         services.AddSingleton<IEvaluadorReglasDeterministas, EvaluadorReglasDeterministaOpenXml>();
+        services.AddSingleton<IAnotadorInforme, AnotadorInformeOpenXml>();
+        services.AddSingleton<IAnotadorObservaciones, AnotadorObservacionesOpenXml>();
         services.AddSingleton<IExtractorTextoAnonimo, ExtractorTextoAnonimoOpenXml>();
         services.AddScoped<IServicioPrerrevision, PrerrevisionServicio>();
+        services.AddScoped<IServicioClasificacionInforme, ClasificacionInformeServicio>();
 
         services.AddHostedService<SIGPPU.Infrastructure.Tramite.AlertaPlazosVencidosTarea>();
+        services.AddHostedService<SIGPPU.Infrastructure.Notificaciones.EnvioBandejaSalidaTarea>();
 
         return services;
     }
@@ -104,39 +134,26 @@ public static class DependencyInjection
 
     private static void AgregarNotificaciones(IServiceCollection services, IConfiguration configuration)
     {
-        var proveedor = configuration["Correo:Proveedor"] ?? "Archivo";
-        if (proveedor == "Smtp")
-        {
-            services.AddSingleton<IServicioNotificaciones>(
-                proveedor => new SmtpNotificador(proveedor.GetRequiredService<IOptions<SmtpOpciones>>().Value));
-        }
-        else
-        {
-            services.AddSingleton<IServicioNotificaciones>(
-                _ => new CorreoArchivoNotificador(configuration["Correo:CarpetaArchivo"] ?? "storage/correos"));
-        }
+        services.Configure<SmtpOpciones>(configuration.GetSection(SmtpOpciones.Seccion));
+        services.AddSingleton<IServicioNotificaciones>(sp => new SmtpNotificador(
+            sp.GetRequiredService<IOptions<SmtpOpciones>>(),
+            sp.GetRequiredService<ILogger<SmtpNotificador>>()));
     }
 
     private static void AgregarInteligenciaArtificial(IServiceCollection services, IConfiguration configuration)
     {
-        var proveedor = configuration["IA:Proveedor"] ?? "Simulada";
-        if (proveedor == "Gemini")
+        // Adapters disponibles, registrados por nombre. El proxy elige cual usar segun IA:Proveedor.
+        // Para sumar otro proveedor: crear su Adapter (IProveedorIA) y registrarlo aqui con su nombre.
+        services.AddHttpClient(OllamaProveedor.NombreClienteHttp, (proveedorServicios, http) =>
         {
-            services.AddHttpClient<IServicioIA, GeminiAdaptador>((proveedorServicios, http) =>
-            {
-                var opciones = proveedorServicios.GetRequiredService<IOptions<GeminiOpciones>>().Value;
-                http.BaseAddress = new Uri(
-                    $"https://generativelanguage.googleapis.com/v1beta/models/{opciones.Modelo}:generateContent?key={opciones.ApiKey}");
-                http.Timeout = TimeSpan.FromSeconds(30);
-            }).AddStandardResilienceHandler(resiliencia =>
-            {
-                resiliencia.Retry.MaxRetryAttempts = 1;
-                resiliencia.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);
-            });
-        }
-        else
-        {
-            services.AddSingleton<IServicioIA, IASimulada>();
-        }
+            var opciones = proveedorServicios.GetRequiredService<IOptions<OllamaOpciones>>().Value;
+            http.BaseAddress = new Uri(opciones.UrlBase.TrimEnd('/') + "/");
+            http.Timeout = Timeout.InfiniteTimeSpan;
+        });
+        services.AddKeyedSingleton<IProveedorIA, OllamaProveedor>(OllamaProveedor.NombreProveedor);
+        services.AddKeyedSingleton<IProveedorIA, ProveedorIASimulado>(ProveedorIASimulado.NombreProveedor);
+
+        services.AddScoped<IProveedorIA, ProveedorIAProxy>();
+        services.AddScoped<IAsistenteIA, AsistenteIAFachada>();
     }
 }

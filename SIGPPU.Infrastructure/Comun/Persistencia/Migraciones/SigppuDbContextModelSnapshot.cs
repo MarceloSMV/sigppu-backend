@@ -23,18 +23,43 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("SIGPPU.Domain.Configuracion.BancoObservaciones", b =>
+            modelBuilder.Entity("SIGPPU.Domain.Configuracion.AreaEspecializacion", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<bool>("Vigente")
+                    b.Property<bool>("Activa")
                         .HasColumnType("boolean")
-                        .HasColumnName("vigente");
+                        .HasColumnName("activa");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("codigo");
+
+                    b.Property<string>("Descripcion")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("nombre");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer")
+                        .HasColumnName("orden");
 
                     b.HasKey("Id");
 
-                    b.ToTable("bancos_observaciones", "configuracion");
+                    b.HasIndex("Codigo")
+                        .IsUnique();
+
+                    b.ToTable("areas_especializacion", "configuracion");
                 });
 
             modelBuilder.Entity("SIGPPU.Domain.Configuracion.Comision", b =>
@@ -94,6 +119,12 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasColumnType("integer")
                         .HasColumnName("duracion_minima_meses");
 
+                    b.Property<int>("HorasMinimas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(300)
+                        .HasColumnName("horas_minimas");
+
                     b.Property<int>("PlazoSubsanacionDiasHabiles")
                         .HasColumnType("integer")
                         .HasColumnName("plazo_subsanacion_dias_habiles");
@@ -110,6 +141,70 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.HasKey("Id");
 
                     b.ToTable("parametros_tramite", "configuracion");
+                });
+
+            modelBuilder.Entity("SIGPPU.Domain.Configuracion.PerfilDocente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocenteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("docente_id");
+
+                    b.PrimitiveCollection<List<string>>("_areas")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("areas");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocenteId")
+                        .IsUnique();
+
+                    b.ToTable("perfiles_docente", "configuracion");
+                });
+
+            modelBuilder.Entity("SIGPPU.Domain.Identidad.CodigoFirma", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Anulado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("anulado");
+
+                    b.Property<string>("CodigoHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("codigo_hash");
+
+                    b.Property<DateTime>("Expira")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira");
+
+                    b.Property<DateTime?>("FechaUso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_uso");
+
+                    b.Property<int>("IntentosFallidos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos_fallidos");
+
+                    b.Property<Guid>("Referencia")
+                        .HasColumnType("uuid")
+                        .HasColumnName("referencia");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Referencia", "UsuarioId");
+
+                    b.ToTable("codigos_firma", "identidad");
                 });
 
             modelBuilder.Entity("SIGPPU.Domain.Identidad.Docente", b =>
@@ -161,13 +256,10 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.HasIndex("CodigoDocente")
                         .IsUnique();
 
-                    b.HasIndex("Correo")
-                        .IsUnique();
-
                     b.ToTable("docentes", "identidad");
                 });
 
-            modelBuilder.Entity("SIGPPU.Domain.Identidad.Estudiante", b =>
+            modelBuilder.Entity("SIGPPU.Domain.Identidad.Practicante", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
@@ -176,27 +268,9 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasColumnType("boolean")
                         .HasColumnName("activo");
 
-                    b.Property<string>("ApellidoMaterno")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("apellido_materno");
-
-                    b.Property<string>("ApellidoPaterno")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("apellido_paterno");
-
-                    b.Property<string>("Carrera")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("carrera");
-
-                    b.Property<int>("CicloActual")
+                    b.Property<int>("CicloAlRegistrarse")
                         .HasColumnType("integer")
-                        .HasColumnName("ciclo_actual");
+                        .HasColumnName("ciclo_al_registrarse");
 
                     b.Property<string>("CodigoEstudiante")
                         .IsRequired()
@@ -210,9 +284,9 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasColumnType("character varying(200)")
                         .HasColumnName("correo");
 
-                    b.Property<int>("CreditosAprobados")
+                    b.Property<int>("CreditosAlRegistrarse")
                         .HasColumnType("integer")
-                        .HasColumnName("creditos_aprobados");
+                        .HasColumnName("creditos_al_registrarse");
 
                     b.Property<string>("EstadoCuenta")
                         .IsRequired()
@@ -220,25 +294,28 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasColumnType("character varying(30)")
                         .HasColumnName("estado_cuenta");
 
+                    b.Property<DateTime?>("FechaHabilitacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_habilitacion");
+
+                    b.Property<DateTime>("FechaRegistro")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_registro");
+
+                    b.Property<Guid?>("HabilitadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("habilitado_por_id");
+
                     b.Property<string>("HashContrasena")
                         .HasColumnType("text")
                         .HasColumnName("hash_contrasena");
-
-                    b.Property<string>("Nombres")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("nombres");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CodigoEstudiante")
                         .IsUnique();
 
-                    b.HasIndex("Correo")
-                        .IsUnique();
-
-                    b.ToTable("estudiantes", "identidad");
+                    b.ToTable("practicantes", "identidad");
                 });
 
             modelBuilder.Entity("SIGPPU.Domain.Identidad.Secretaria", b =>
@@ -276,9 +353,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.HasKey("Id");
 
                     b.HasIndex("CodigoSecretaria")
-                        .IsUnique();
-
-                    b.HasIndex("Correo")
                         .IsUnique();
 
                     b.ToTable("secretarias", "identidad");
@@ -357,6 +431,125 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.ToTable("tokens_recuperacion", "identidad");
                 });
 
+            modelBuilder.Entity("SIGPPU.Domain.Notificaciones.MensajeSalida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Asunto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("asunto");
+
+                    b.Property<string>("Cuerpo")
+                        .HasColumnType("text")
+                        .HasColumnName("cuerpo");
+
+                    b.Property<string>("Destinatario")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("destinatario");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_creacion");
+
+                    b.Property<DateTime?>("FechaEnvio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_envio");
+
+                    b.Property<int>("Intentos")
+                        .HasColumnType("integer")
+                        .HasColumnName("intentos");
+
+                    b.Property<DateTime>("ProximoIntento")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("proximo_intento");
+
+                    b.Property<string>("UltimoError")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("ultimo_error");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Estado", "ProximoIntento");
+
+                    b.ToTable("mensajes_salida", "notificaciones");
+                });
+
+            modelBuilder.Entity("SIGPPU.Domain.Prerrevision.ClasificacionInforme", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AreaPrincipal")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("area_principal");
+
+                    b.Property<string>("AreaPrincipalIA")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("area_principal_ia");
+
+                    b.Property<string>("AreaSecundaria")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("area_secundaria");
+
+                    b.Property<string>("AreaSecundariaIA")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("area_secundaria_ia");
+
+                    b.Property<string>("AreaSugeridaDescripcion")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("area_sugerida_descripcion");
+
+                    b.Property<string>("AreaSugeridaNombre")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("area_sugerida_nombre");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Justificacion")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)")
+                        .HasColumnName("justificacion");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("origen");
+
+                    b.Property<Guid>("VersionInformeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_informe_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersionInformeId")
+                        .IsUnique();
+
+                    b.ToTable("clasificaciones_informe", "prerrevision");
+                });
+
             modelBuilder.Entity("SIGPPU.Domain.Prerrevision.Prerrevision", b =>
                 {
                     b.Property<Guid>("Id")
@@ -389,21 +582,39 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.ToTable("prerrevisiones", "prerrevision");
                 });
 
+            modelBuilder.Entity("SIGPPU.Domain.Tramite.BorradorEvaluacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DocenteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("docente_id");
+
+                    b.Property<Guid>("ExpedienteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expediente_id");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpedienteId", "DocenteId")
+                        .IsUnique();
+
+                    b.ToTable("borradores_evaluacion", "tramite");
+                });
+
             modelBuilder.Entity("SIGPPU.Domain.Tramite.Expediente", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("EmpresaNombre")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("empresa_nombre");
-
-                    b.Property<string>("EmpresaRuc")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("empresa_ruc");
+                    b.Property<bool>("DevolucionPorNotificar")
+                        .HasColumnType("boolean")
+                        .HasColumnName("devolucion_por_notificar");
 
                     b.Property<bool>("EsReiterativo")
                         .HasColumnType("boolean")
@@ -426,19 +637,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_registro");
-
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "PeriodoPractica", "SIGPPU.Domain.Tramite.Expediente.PeriodoPractica#PeriodoPractica", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<DateOnly?>("FechaFin")
-                                .HasColumnType("date")
-                                .HasColumnName("practica_fin");
-
-                            b1.Property<DateOnly>("FechaInicio")
-                                .HasColumnType("date")
-                                .HasColumnName("practica_inicio");
-                        });
 
                     b.HasKey("Id");
 
@@ -479,6 +677,12 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_hora");
 
+                    b.Property<int>("Secuencia")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("secuencia");
+
                     b.Property<Guid>("UsuarioId")
                         .HasColumnType("uuid")
                         .HasColumnName("usuario_id");
@@ -486,39 +690,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.HasKey("Id");
 
                     b.ToTable("registros_trazabilidad", "tramite");
-                });
-
-            modelBuilder.Entity("SIGPPU.Domain.Configuracion.BancoObservaciones", b =>
-                {
-                    b.OwnsMany("SIGPPU.Domain.Configuracion.ItemObservacion", "Items", b1 =>
-                        {
-                            b1.Property<Guid>("Id")
-                                .HasColumnType("uuid");
-
-                            b1.Property<bool>("Activo")
-                                .HasColumnType("boolean")
-                                .HasColumnName("activo");
-
-                            b1.Property<string>("Descripcion")
-                                .IsRequired()
-                                .HasMaxLength(300)
-                                .HasColumnType("character varying(300)")
-                                .HasColumnName("descripcion");
-
-                            b1.Property<Guid>("banco_observaciones_id")
-                                .HasColumnType("uuid");
-
-                            b1.HasKey("Id");
-
-                            b1.HasIndex("banco_observaciones_id");
-
-                            b1.ToTable("items_observacion", "configuracion");
-
-                            b1.WithOwner()
-                                .HasForeignKey("banco_observaciones_id");
-                        });
-
-                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("SIGPPU.Domain.Configuracion.Comision", b =>
@@ -637,7 +808,7 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.Navigation("Reglas");
                 });
 
-            modelBuilder.Entity("SIGPPU.Domain.Identidad.Estudiante", b =>
+            modelBuilder.Entity("SIGPPU.Domain.Identidad.Practicante", b =>
                 {
                     b.OwnsMany("SIGPPU.Domain.Identidad.CodigoVerificacion", "CodigosVerificacion", b1 =>
                         {
@@ -661,21 +832,25 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                                 .HasColumnType("integer")
                                 .HasColumnName("intentos_fallidos");
 
+                            b1.Property<DateTime?>("VerificadoEn")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("verificado_en");
+
                             b1.Property<bool>("Vigente")
                                 .HasColumnType("boolean")
                                 .HasColumnName("vigente");
 
-                            b1.Property<Guid>("estudiante_id")
+                            b1.Property<Guid>("practicante_id")
                                 .HasColumnType("uuid");
 
                             b1.HasKey("Id");
 
-                            b1.HasIndex("estudiante_id");
+                            b1.HasIndex("practicante_id");
 
                             b1.ToTable("codigos_verificacion", "identidad");
 
                             b1.WithOwner()
-                                .HasForeignKey("estudiante_id");
+                                .HasForeignKey("practicante_id");
                         });
 
                     b.Navigation("CodigosVerificacion");
@@ -731,6 +906,46 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.Navigation("Incumplimientos");
                 });
 
+            modelBuilder.Entity("SIGPPU.Domain.Tramite.BorradorEvaluacion", b =>
+                {
+                    b.OwnsMany("SIGPPU.Domain.Tramite.PuntoBorrador", "Puntos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<bool>("AsistidoPorIA")
+                                .HasColumnType("boolean")
+                                .HasColumnName("asistido_por_ia");
+
+                            b1.Property<string>("Justificacion")
+                                .HasColumnType("text")
+                                .HasColumnName("justificacion");
+
+                            b1.Property<Guid>("PuntoEstructuraId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("punto_estructura_id");
+
+                            b1.Property<string>("Resultado")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("resultado");
+
+                            b1.Property<Guid>("borrador_evaluacion_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("borrador_evaluacion_id");
+
+                            b1.ToTable("puntos_borrador_evaluacion", "tramite");
+
+                            b1.WithOwner()
+                                .HasForeignKey("borrador_evaluacion_id");
+                        });
+
+                    b.Navigation("Puntos");
+                });
+
             modelBuilder.Entity("SIGPPU.Domain.Tramite.Expediente", b =>
                 {
                     b.OwnsOne("SIGPPU.Domain.Tramite.Constancia", "Constancia", b1 =>
@@ -738,19 +953,13 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                             b1.Property<Guid>("ExpedienteId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid>("EmitidaPorId")
+                            b1.Property<Guid>("AvisadaPorId")
                                 .HasColumnType("uuid")
-                                .HasColumnName("emitida_por_id");
+                                .HasColumnName("avisada_por_id");
 
-                            b1.Property<DateTime>("FechaEmision")
+                            b1.Property<DateTime>("FechaAvisoRecojo")
                                 .HasColumnType("timestamp with time zone")
-                                .HasColumnName("fecha_emision");
-
-                            b1.Property<string>("Numero")
-                                .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)")
-                                .HasColumnName("numero");
+                                .HasColumnName("fecha_aviso_recojo");
 
                             b1.HasKey("ExpedienteId");
 
@@ -765,11 +974,11 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                             b1.Property<Guid>("ExpedienteId")
                                 .HasColumnType("uuid");
 
-                            b1.Property<Guid?>("DocenteCofirmanteId")
+                            b1.Property<Guid>("DocenteEvaluadorId")
                                 .HasColumnType("uuid")
-                                .HasColumnName("docente_cofirmante_id");
+                                .HasColumnName("docente_evaluador_id");
 
-                            b1.Property<DateTime?>("FechaFirmaDocente")
+                            b1.Property<DateTime>("FechaFirmaDocente")
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("fecha_firma_docente");
 
@@ -963,14 +1172,51 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                             b1.WithOwner()
                                 .HasForeignKey("expediente_id");
 
+                            b1.OwnsOne("SIGPPU.Domain.Tramite.ArchivoInformeDocente", "InformeDocente", b2 =>
+                                {
+                                    b2.Property<Guid>("InformeEvaluacionId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<string>("ClaveArchivo")
+                                        .IsRequired()
+                                        .HasMaxLength(300)
+                                        .HasColumnType("character varying(300)")
+                                        .HasColumnName("informe_docente_clave");
+
+                                    b2.Property<string>("Huella")
+                                        .IsRequired()
+                                        .HasMaxLength(64)
+                                        .HasColumnType("character varying(64)")
+                                        .HasColumnName("informe_docente_huella");
+
+                                    b2.Property<string>("NombreOriginal")
+                                        .IsRequired()
+                                        .HasMaxLength(255)
+                                        .HasColumnType("character varying(255)")
+                                        .HasColumnName("informe_docente_nombre");
+
+                                    b2.Property<long>("TamanoBytes")
+                                        .HasColumnType("bigint")
+                                        .HasColumnName("informe_docente_tamano_bytes");
+
+                                    b2.HasKey("InformeEvaluacionId");
+
+                                    b2.ToTable("informes_evaluacion", "tramite");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("InformeEvaluacionId");
+                                });
+
                             b1.OwnsMany("SIGPPU.Domain.Tramite.ResultadoPunto", "Resultados", b2 =>
                                 {
                                     b2.Property<Guid>("Id")
                                         .HasColumnType("uuid");
 
-                                    b2.Property<Guid?>("ItemObservacionId")
-                                        .HasColumnType("uuid")
-                                        .HasColumnName("item_observacion_id");
+                                    b2.Property<bool>("AsistidoPorIA")
+                                        .ValueGeneratedOnAdd()
+                                        .HasColumnType("boolean")
+                                        .HasDefaultValue(false)
+                                        .HasColumnName("asistido_por_ia");
 
                                     b2.Property<string>("Justificacion")
                                         .HasColumnType("text")
@@ -998,6 +1244,8 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                                     b2.WithOwner()
                                         .HasForeignKey("informe_evaluacion_id");
                                 });
+
+                            b1.Navigation("InformeDocente");
 
                             b1.Navigation("Resultados");
                         });

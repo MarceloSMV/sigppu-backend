@@ -7,6 +7,8 @@ namespace SIGPPU.Infrastructure.Tramite.Persistencia;
 
 public class RegistroTrazabilidadConfiguracion : IEntityTypeConfiguration<RegistroTrazabilidad>
 {
+    public const string Secuencia = "Secuencia";
+
     public void Configure(EntityTypeBuilder<RegistroTrazabilidad> builder)
     {
         builder.ToTable("registros_trazabilidad", "tramite");
@@ -29,5 +31,10 @@ public class RegistroTrazabilidadConfiguracion : IEntityTypeConfiguration<Regist
         builder.Property(r => r.EstadoNuevo).HasColumnName("estado_nuevo").HasMaxLength(30).IsRequired();
         builder.Property(r => r.FechaHora).HasColumnName("fecha_hora");
         builder.Property(r => r.Detalle).HasColumnName("detalle");
+
+        // Orden del evento dentro de un mismo guardado: desempata transiciones con el mismo instante (p. ej. Aceptar =
+        // Recibido + Derivado). No es identidad: EF ordena los INSERT por clave, no por orden de los eventos.
+        // Es un detalle de persistencia, por eso es una propiedad oculta y no forma parte del dominio.
+        builder.Property<int>(Secuencia).HasColumnName("secuencia").HasDefaultValue(0);
     }
 }

@@ -15,9 +15,10 @@ public class ExpedientesController(
 {
     [HttpPost]
     [Authorize(Roles = "Estudiante")]
-    public async Task<IActionResult> Registrar(RegistrarExpedientePeticion peticion, CancellationToken cancelacion)
+    public async Task<IActionResult> Registrar(CancellationToken cancelacion)
     {
-        var id = await registrar.EjecutarAsync(peticion, cancelacion);
+        // Cambio #30: sin cuerpo; el expediente se abre para el estudiante autenticado y pasa directo a la carga de documentos.
+        var id = await registrar.EjecutarAsync(cancelacion);
         return CreatedAtAction(nameof(ConsultarUno), new { id = id.Valor }, new { id = id.Valor });
     }
 

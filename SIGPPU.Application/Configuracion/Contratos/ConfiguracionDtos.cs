@@ -12,10 +12,14 @@ public record ParametrosTramiteDto(
     int TamanoMaximoMb,
     IReadOnlyList<TipoDocumento> RequisitosObligatorios,
     int CicloMinimo,
-    int CreditosMinimos);
+    int CreditosMinimos,
+    int HorasMinimas);
 
 public record PuntoEstructuraDto(PuntoEstructuraId Id, string Codigo, string Titulo, int Orden, bool Obligatorio);
 
-public record ItemObservacionDto(ItemObservacionId Id, string Descripcion);
+
+public record AreaEspecializacionDto(string Codigo, string Nombre, string Descripcion);
+
+public record AreasDocenteDto(UsuarioId DocenteId, IReadOnlyList<string> Areas);
 
 public record ReglaPrerrevisionDto(ReglaPrerrevisionId Id, string Codigo, string Tipo, string ParametrosJson);

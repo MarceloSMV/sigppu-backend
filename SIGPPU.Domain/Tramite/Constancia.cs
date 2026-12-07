@@ -8,29 +8,21 @@ public readonly record struct ConstanciaId(Guid Valor)
     public static ConstanciaId Nuevo() => new(Guid.NewGuid());
 }
 
+// Cambio #45: la constancia la elabora y firma la escuela en papel; el sistema no la genera ni la guarda. Solo registra
+// cuando la Secretaria avisa al estudiante que ya puede recogerla.
 public sealed class Constancia : EntidadBase<ConstanciaId>
 {
-    public string Numero { get; private set; } = string.Empty;
-    public DateTime FechaEmision { get; private set; }
-    public UsuarioId EmitidaPorId { get; private set; }
+    public DateTime FechaAvisoRecojo { get; private set; }
+    public UsuarioId AvisadaPorId { get; private set; }
 
     private Constancia()
     {
     }
 
-    public static Constancia Emitir(string numero, UsuarioId emitidaPorId, DateTime fecha)
+    public static Constancia AvisarRecojo(UsuarioId avisadaPorId, DateTime fecha) => new()
     {
-        if (string.IsNullOrWhiteSpace(numero))
-        {
-            throw new ExcepcionDominio("El numero de la constancia es obligatorio.");
-        }
-
-        return new Constancia
-        {
-            Id = ConstanciaId.Nuevo(),
-            Numero = numero,
-            FechaEmision = fecha,
-            EmitidaPorId = emitidaPorId,
-        };
-    }
+        Id = ConstanciaId.Nuevo(),
+        FechaAvisoRecojo = fecha,
+        AvisadaPorId = avisadaPorId,
+    };
 }

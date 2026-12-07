@@ -14,7 +14,7 @@ public sealed class Secretaria : RaizAgregado<UsuarioId>
     {
     }
 
-    public static Secretaria Registrar(string codigoSecretaria, string hashContrasena, string nombres)
+    public static Secretaria Registrar(string codigoSecretaria, string correo, string hashContrasena, string nombres)
     {
         if (string.IsNullOrWhiteSpace(codigoSecretaria))
         {
@@ -35,7 +35,7 @@ public sealed class Secretaria : RaizAgregado<UsuarioId>
         {
             Id = UsuarioId.Nuevo(),
             CodigoSecretaria = codigoSecretaria,
-            Correo = new Correo($"{codigoSecretaria}@untels.edu.pe"),
+            Correo = new Correo(correo),
             HashContrasena = hashContrasena,
             Nombres = nombres,
             Activo = true,

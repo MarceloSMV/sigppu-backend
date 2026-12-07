@@ -1,8 +1,13 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoBorrador : IEstadoExpediente
+// El estudiante arma su expediente: carga y reemplaza archivos y lo envia a Secretaria (RF-07 a RF-09).
+public sealed class EstadoBorrador : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Borrador;
+    public override EstadoExpediente Nombre => EstadoExpediente.Borrador;
 
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [EstadoExpediente.Presentado];
+    public override EstadoExpediente EditarArchivos() => Nombre;
+
+    public override EstadoExpediente SolicitarPrerrevision() => Nombre;
+
+    public override EstadoExpediente Enviar() => EstadoExpediente.Presentado;
 }

@@ -7,7 +7,7 @@ namespace SIGPPU.Application.Identidad;
 
 public class ConfirmarRecuperacionCasoUso(
     ITokenRecuperacionRepositorio tokens,
-    IEstudianteRepositorio estudiantes,
+    IPracticanteRepositorio practicantes,
     IDocenteRepositorio docentes,
     ISecretariaRepositorio secretarias,
     IHashContrasenas hashContrasenas,
@@ -34,11 +34,11 @@ public class ConfirmarRecuperacionCasoUso(
 
         var nuevoHash = hashContrasenas.Hash(peticion.NuevaContrasena);
 
-        var estudiante = await estudiantes.BuscarPorIdAsync(token.UsuarioId, cancelacion);
+        var estudiante = await practicantes.BuscarPorIdAsync(token.UsuarioId, cancelacion);
         if (estudiante is not null)
         {
             estudiante.CambiarContrasena(nuevoHash);
-            await estudiantes.GuardarCambiosAsync(cancelacion);
+            await practicantes.GuardarCambiosAsync(cancelacion);
             return;
         }
 

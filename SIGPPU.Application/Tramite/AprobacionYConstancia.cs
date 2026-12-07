@@ -1,29 +1,20 @@
 using SIGPPU.Application.Comun.Puertos;
-using SIGPPU.Application.Identidad.Contratos;
 using SIGPPU.Application.Tramite.Puertos;
 using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-public class EmitirConstanciaCasoUso(
+// RF-22 (cambio #45): la constancia la elabora y firma la escuela; cuando la Secretaria la tiene, avisa al estudiante
+// que la recoja y el expediente concluye. El correo lo envia el observador del evento.
+public class NotificarRecojoConstanciaCasoUso(
     IExpedienteRepositorio expedientes,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
     public async Task EjecutarAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)
     {
         var expediente = await ObtenerExpedienteAsync.EjecutarAsync(expedientes, expedienteId, cancelacion);
-
-        var numero = $"CONST-{expediente.Id.Valor.ToString()[..8].ToUpperInvariant()}";
-        expediente.EmitirConstancia(numero, usuarioActual.Id, reloj.UtcAhora);
-
+        expediente.NotificarRecojoConstancia(usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
-
-        var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
-        await NotificacionesTramite.EnviarSinBloquear(
-            notificaciones, estudiante?.Correo, "SIGPPU: constancia disponible",
-            "Tu constancia de practicas preprofesionales ya esta disponible para recoger en la Secretaria.", cancelacion);
     }
 }

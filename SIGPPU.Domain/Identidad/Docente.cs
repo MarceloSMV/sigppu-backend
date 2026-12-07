@@ -19,7 +19,7 @@ public sealed class Docente : RaizAgregado<UsuarioId>
     }
 
     public static Docente Registrar(
-        string codigoDocente, string hashContrasena, string nombres, string apellidoPaterno, string apellidoMaterno)
+        string codigoDocente, string correo, string hashContrasena, string nombres, string apellidoPaterno, string apellidoMaterno)
     {
         if (string.IsNullOrWhiteSpace(codigoDocente))
         {
@@ -40,7 +40,7 @@ public sealed class Docente : RaizAgregado<UsuarioId>
         {
             Id = UsuarioId.Nuevo(),
             CodigoDocente = codigoDocente,
-            Correo = new Correo($"{codigoDocente}@untels.edu.pe"),
+            Correo = new Correo(correo),
             HashContrasena = hashContrasena,
             Nombres = nombres,
             ApellidoPaterno = apellidoPaterno,

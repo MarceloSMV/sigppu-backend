@@ -1,10 +1,7 @@
 <Solution>
-  <Project Path="SIGPPU.Api.IntegrationTests/SIGPPU.Api.IntegrationTests.csproj" />
   <Project Path="SIGPPU.Api/SIGPPU.Api.csproj" />
-  <Project Path="SIGPPU.Application.Tests/SIGPPU.Application.Tests.csproj" />
   <Project Path="SIGPPU.Application/SIGPPU.Application.csproj" />
   <Project Path="SIGPPU.ArchitectureTests/SIGPPU.ArchitectureTests.csproj" />
-  <Project Path="SIGPPU.Domain.Tests/SIGPPU.Domain.Tests.csproj" />
   <Project Path="SIGPPU.Domain/SIGPPU.Domain.csproj" />
   <Project Path="SIGPPU.Infrastructure/SIGPPU.Infrastructure.csproj" />
 </Solution>

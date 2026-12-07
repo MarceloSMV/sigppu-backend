@@ -10,22 +10,31 @@ public class AislamientoContextosTests
     {
         ["Identidad"] =
         [
-            "SIGPPU.Domain.Identidad.Estudiante", "SIGPPU.Domain.Identidad.Docente", "SIGPPU.Domain.Identidad.Secretaria",
-            "SIGPPU.Domain.Identidad.TokenRecuperacion",
+            "SIGPPU.Domain.Identidad.Practicante", "SIGPPU.Domain.Identidad.Docente", "SIGPPU.Domain.Identidad.Secretaria",
+            "SIGPPU.Domain.Identidad.TokenRecuperacion", "SIGPPU.Domain.Identidad.CodigoFirma",
         ],
         ["Configuracion"] =
         [
             "SIGPPU.Domain.Configuracion.Comision", "SIGPPU.Domain.Configuracion.GuiaInforme",
-            "SIGPPU.Domain.Configuracion.BancoObservaciones", "SIGPPU.Domain.Configuracion.ParametrosTramite",
+            "SIGPPU.Domain.Configuracion.ParametrosTramite",
             "SIGPPU.Domain.Configuracion.PuntoEstructura", "SIGPPU.Domain.Configuracion.ReglaPrerrevision",
-            "SIGPPU.Domain.Configuracion.ItemObservacion",
+            "SIGPPU.Domain.Configuracion.AreaEspecializacion",
+            "SIGPPU.Domain.Configuracion.PerfilDocente",
         ],
         ["Tramite"] =
         [
             "SIGPPU.Domain.Tramite.Expediente", "SIGPPU.Domain.Tramite.DocumentoExpediente",
             "SIGPPU.Domain.Tramite.VersionInforme", "SIGPPU.Domain.Tramite.RegistroTrazabilidad",
         ],
-        ["Prerrevision"] = ["SIGPPU.Domain.Prerrevision.Prerrevision", "SIGPPU.Domain.Prerrevision.Incumplimiento"],
+        ["Prerrevision"] =
+        [
+            "SIGPPU.Domain.Prerrevision.Prerrevision", "SIGPPU.Domain.Prerrevision.Incumplimiento",
+            "SIGPPU.Domain.Prerrevision.ClasificacionInforme",
+        ],
+        ["Notificaciones"] =
+        [
+            "SIGPPU.Domain.Notificaciones.MensajeSalida",
+        ],
     };
 
     private static readonly string[] Ensamblados = ["SIGPPU.Domain", "SIGPPU.Application"];

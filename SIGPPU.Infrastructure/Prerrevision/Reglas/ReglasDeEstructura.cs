@@ -1,115 +1,117 @@
 using System.Text.Json;
 using DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using DocumentFormat.OpenXml.Wordprocessing;
-using SIGPPU.Application.Configuracion.Contratos;
 using SIGPPU.Domain.Prerrevision;
 
 namespace SIGPPU.Infrastructure.Prerrevision.Reglas;
 
-internal sealed class ReglaSeccionObligatoria : IEstrategiaRegla
+// Parametros: {"seccion":"CapituloI","nombre":"Capitulo I","subtitulos":["capitulo i","1.1",...]}.
+// Cada subtitulo debe iniciar algun parrafo del informe.
+internal sealed class ReglaSeccionObligatoria : ReglaBase
 {
-    private static readonly Dictionary<string, string[]> PalabrasClavePorSeccion = new()
+    public override string Tipo => "SeccionObligatoria";
+
+    protected override string Describir(JsonElement parametros) =>
+        $"Seccion {Nombre(parametros)}: {string.Join(", ", Subtitulos(parametros))}";
+
+    protected override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
     {
-        ["Indices"] = ["indice", "indice de tablas", "indice de figuras"],
-        ["Introduccion"] = ["introduccion"],
-        ["CapituloI"] = ["capitulo i", "1.1", "1.2", "1.3", "1.4", "1.5"],
-        ["CapituloII"] = ["capitulo ii", "2.1", "2.1.1", "2.1.2", "2.1.3", "2.1.4", "2.1.5"],
-        ["ConclusionesRecomendacionesReferenciasEvidenciasAnexos"] =
-            ["conclusiones", "recomendaciones", "referencias", "evidencias", "anexos"],
-    };
+        var textos = documento.Parrafos.Select(TextoParrafo.Normalizar).ToList();
 
-    public string Tipo => "SeccionObligatoria";
-
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
-    {
-        var parametros = JsonSerializer.Deserialize<JsonElement>(regla.ParametrosJson);
-        var seccion = parametros.GetProperty("seccion").GetString() ?? string.Empty;
-
-        if (!PalabrasClavePorSeccion.TryGetValue(seccion, out var palabrasClave))
+        foreach (var subtitulo in Subtitulos(parametros))
         {
-            yield break;
-        }
-
-        var textos = cuerpo.Elements<Paragraph>().Select(TextoParrafo.Normalizar).ToList();
-
-        foreach (var palabra in palabrasClave)
-        {
-            var encontrada = textos.Any(texto => texto.Contains(palabra, StringComparison.OrdinalIgnoreCase));
-            if (!encontrada)
+            if (!textos.Any(texto => TextoParrafo.EmpiezaCon(texto, subtitulo)))
             {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, seccion, $"No se encontro la subseccion obligatoria \"{palabra}\" de la seccion {seccion}.",
-                    Severidad.Error);
+                yield return new HallazgoRegla(
+                    Nombre(parametros), $"Falta el apartado \"{subtitulo}\" de la seccion {Nombre(parametros)}.", Severidad.Error, null);
             }
         }
     }
+
+    private static string Nombre(JsonElement parametros) => Texto(parametros, "nombre", Texto(parametros, "seccion", "sin nombre"));
+
+    private static IReadOnlyList<string> Subtitulos(JsonElement parametros)
+    {
+        var subtitulos = Lista(parametros, "subtitulos");
+        return subtitulos.Count > 0 ? subtitulos : [Texto(parametros, "seccion", string.Empty)];
+    }
 }
 
-internal sealed class ReglaOrdenSecciones : IEstrategiaRegla
+// Parametros: {"orden":["indice","introduccion","capitulo i",...]}.
+internal sealed class ReglaOrdenSecciones : ReglaBase
 {
-    private static readonly string[] OrdenEsperado =
+    private static readonly string[] OrdenPredeterminado =
         ["indice", "introduccion", "capitulo i", "capitulo ii", "conclusiones", "recomendaciones", "referencias", "evidencias", "anexos"];
 
-    public string Tipo => "OrdenSecciones";
+    public override string Tipo => "OrdenSecciones";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override string Describir(JsonElement parametros) => "Orden de las secciones segun la guia";
+
+    protected override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
     {
-        var textos = cuerpo.Elements<Paragraph>().Select(TextoParrafo.Normalizar).ToList();
+        var orden = Lista(parametros, "orden");
+        var textos = documento.Parrafos.Select(TextoParrafo.Normalizar).ToList();
 
-        var ultimaPosicionEncontrada = -1;
-        foreach (var seccion in OrdenEsperado)
+        var ultimaPosicion = -1;
+        string? anterior = null;
+        foreach (var seccion in orden.Count > 0 ? orden : OrdenPredeterminado)
         {
-            var posicion = textos.FindIndex(texto => texto.Contains(seccion, StringComparison.OrdinalIgnoreCase));
+            var posicion = textos.FindIndex(texto => TextoParrafo.EmpiezaCon(texto, seccion));
             if (posicion < 0)
             {
                 continue;
             }
 
-            if (posicion < ultimaPosicionEncontrada)
+            if (posicion < ultimaPosicion)
             {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, seccion, $"La seccion \"{seccion}\" aparece fuera del orden establecido por la guia (§2.2).",
-                    Severidad.Advertencia);
+                var parrafo = documento.Parrafos[posicion];
+                yield return new HallazgoRegla(
+                    documento.Ubicar(parrafo), $"\"{seccion}\" debe ir despues de \"{anterior}\".", Severidad.Advertencia, parrafo);
             }
-
-            ultimaPosicionEncontrada = Math.Max(ultimaPosicionEncontrada, posicion);
+            else
+            {
+                ultimaPosicion = posicion;
+                anterior = seccion;
+            }
         }
     }
 }
 
-internal sealed class ReglaTituloFigurasArriba : IEstrategiaRegla
+internal sealed class ReglaTituloFigurasArriba : ReglaBase
 {
-    public string Tipo => "TituloFigurasArriba";
+    public override string Tipo => "TituloFigurasArriba";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override string Describir(JsonElement parametros) => "Tablas y figuras con numero y titulo encima (APA 7)";
+
+    protected override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
     {
-        var parrafos = cuerpo.Elements<Paragraph>().ToList();
-
+        var parrafos = documento.Parrafos;
         for (var indice = 0; indice < parrafos.Count; indice++)
         {
             var parrafo = parrafos[indice];
-            var tieneFigura = parrafo.Descendants<Inline>().Any() || parrafo.Descendants<Anchor>().Any();
-
-            if (tieneFigura)
+            if (!parrafo.Descendants<Inline>().Any() && !parrafo.Descendants<Anchor>().Any())
             {
-                var anterior = indice > 0 ? TextoParrafo.Normalizar(parrafos[indice - 1]) : string.Empty;
-                if (!anterior.StartsWith("figura", StringComparison.OrdinalIgnoreCase))
-                {
-                    yield return Incumplimiento.DeRegla(
-                        regla.Id, $"Parrafo #{indice + 1}",
-                        "La figura no tiene su numero y titulo inmediatamente encima (APA 7).", Severidad.Advertencia);
-                }
+                continue;
+            }
+
+            var anterior = indice > 0 ? TextoParrafo.Normalizar(parrafos[indice - 1]) : string.Empty;
+            if (!anterior.StartsWith("figura", StringComparison.Ordinal))
+            {
+                yield return new HallazgoRegla(
+                    documento.Ubicar(parrafo), "La figura no tiene encima su numero y titulo (\"Figura N. ...\").", Severidad.Advertencia, parrafo);
             }
         }
 
-        foreach (var tabla in cuerpo.Elements<Table>())
+        var numero = 0;
+        foreach (var tabla in documento.Cuerpo.Elements<Table>())
         {
-            var anteriorElemento = tabla.PreviousSibling<Paragraph>();
-            var texto = anteriorElemento is null ? string.Empty : TextoParrafo.Normalizar(anteriorElemento);
-            if (!texto.StartsWith("tabla", StringComparison.OrdinalIgnoreCase))
+            numero++;
+            var anterior = tabla.PreviousSibling<Paragraph>();
+            var texto = anterior is null ? string.Empty : TextoParrafo.Normalizar(anterior);
+            if (!texto.StartsWith("tabla", StringComparison.Ordinal))
             {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, "Tabla", "La tabla no tiene su numero y titulo inmediatamente encima (APA 7).", Severidad.Advertencia);
+                yield return new HallazgoRegla(
+                    $"Tabla {numero}", "La tabla no tiene encima su numero y titulo (\"Tabla N. ...\").", Severidad.Advertencia, tabla);
             }
         }
     }

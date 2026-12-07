@@ -10,21 +10,29 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-public record ResultadoPuntoPeticion(Guid PuntoEstructuraId, ResultadoPuntoValor Resultado, Guid? ItemObservacionId, string? Justificacion);
+// AsistidoPorIA: el docente partio de la sugerencia de la IA (dato para medir el uso del asistente; la decision es suya).
+public record ResultadoPuntoPeticion(Guid PuntoEstructuraId, ResultadoPuntoValor Resultado, string? Justificacion, bool AsistidoPorIA = false);
 
 public record EmitirEvaluacionPeticion(IReadOnlyList<ResultadoPuntoPeticion> Resultados);
 
-public record VerificarEvaluacionPeticion(bool Conforme, Guid? DocenteCofirmanteId, string? Motivo);
+// Informe de aprobacion del docente (PDF o Word), solo cuando todos los puntos estan correctos (cambio #45).
+public record InformeDocenteSubido(Stream Contenido, string NombreOriginal);
+
+// CodigoFirma: obligatorio solo al aprobar una evaluacion conforme (firma del presidente, cambio #45).
+public record VerificarEvaluacionPeticion(bool Conforme, string? Motivo, string? CodigoFirma = null);
 
 public class EmitirInformeEvaluacionCasoUso(
     IExpedienteRepositorio expedientes,
+    IBorradorEvaluacionRepositorio borradores,
+    IFirmaConCodigo firma,
     IConsultaConfiguracion configuracion,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
+    IAlmacenArchivos almacen,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
-    public async Task EjecutarAsync(ExpedienteId expedienteId, EmitirEvaluacionPeticion peticion, CancellationToken cancelacion = default)
+    public async Task EjecutarAsync(
+        ExpedienteId expedienteId, EmitirEvaluacionPeticion peticion, InformeDocenteSubido? informe = null, string? codigoFirma = null,
+        CancellationToken cancelacion = default)
     {
         var expediente = await expedientes.BuscarPorIdAsync(expedienteId, cancelacion)
             ?? throw new ExcepcionRecursoNoEncontrado("El expediente no existe.");
@@ -37,28 +45,65 @@ public class EmitirInformeEvaluacionCasoUso(
         var resultados = peticion.Resultados.Select(r => ResultadoPunto.Crear(
             new PuntoEstructuraId(r.PuntoEstructuraId),
             r.Resultado,
-            r.ItemObservacionId.HasValue ? new ItemObservacionId(r.ItemObservacionId.Value) : null,
-            r.Justificacion));
+            r.Justificacion,
+            r.AsistidoPorIA)).ToList();
 
-        expediente.EmitirInformeEvaluacion(resultados, usuarioActual.Id, reloj.UtcAhora);
-        await expedientes.GuardarCambiosAsync(cancelacion);
-
-        var comision = await configuracion.ObtenerComisionVigenteAsync(cancelacion);
-        if (comision is not null)
+        // Con todos los puntos correctos, el docente firma su informe de aprobacion: primero se exige su codigo y
+        // recien despues se guarda el archivo (cambio #45). Con observaciones no se adjunta nada.
+        ArchivoInformeDocente? archivo = null;
+        var conforme = resultados.Count > 0 && resultados.All(r => r.Resultado == ResultadoPuntoValor.Correcto);
+        if (conforme && informe is not null)
         {
-            var presidente = await usuarios.ObtenerAsync(comision.PresidenteId, cancelacion);
-            await NotificacionesTramite.EnviarSinBloquear(
-                notificaciones, presidente?.Correo, "SIGPPU: informe de evaluacion listo para verificar",
-                $"El docente emitio el informe de evaluacion del expediente de {expediente.EmpresaNombre}.", cancelacion);
+            await firma.ExigirCodigoAsync(usuarioActual.Id, expedienteId.Valor, codigoFirma, cancelacion);
+            archivo = await GuardarInformeAsync(expediente, informe, cancelacion);
         }
+        else if (!conforme && informe is not null)
+        {
+            throw new ExcepcionDominio("El informe de aprobación solo se adjunta cuando todos los puntos están correctos.");
+        }
+
+        try
+        {
+            expediente.EmitirInformeEvaluacion(resultados, archivo, usuarioActual.Id, reloj.UtcAhora);
+
+            // El progreso guardado ya no hace falta: se borra en la misma transaccion que emite el informe (cambio #42).
+            if (await borradores.BuscarAsync(expedienteId, usuarioActual.Id, cancelacion) is { } borrador)
+            {
+                borradores.Eliminar(borrador);
+            }
+
+            await expedientes.GuardarCambiosAsync(cancelacion);
+        }
+        catch
+        {
+            if (archivo is not null)
+            {
+                await almacen.EliminarAsync(archivo.ClaveArchivo, CancellationToken.None);
+            }
+
+            throw;
+        }
+    }
+
+    private async Task<ArchivoInformeDocente> GuardarInformeAsync(Expediente expediente, InformeDocenteSubido informe, CancellationToken cancelacion)
+    {
+        var bytes = await ArchivoSubido.LeerAsync(informe.Contenido, configuracion, cancelacion);
+        FormatoArchivo.ExigirPdfOWord(bytes, informe.NombreOriginal);
+
+        var extension = Path.GetExtension(informe.NombreOriginal).ToLowerInvariant();
+        var clave = $"expedientes/{expediente.Id.Valor}/informe-docente/{Guid.NewGuid():N}{extension}";
+        using (var memoria = new MemoryStream(bytes))
+        {
+            await almacen.GuardarAsync(clave, memoria, cancelacion);
+        }
+
+        return ArchivoInformeDocente.Crear(clave, Path.GetFileName(informe.NombreOriginal), HuellaArchivo.CalcularDesde(bytes), bytes.LongLength);
     }
 }
 
 public class VerificarInformeEvaluacionCasoUso(
     IExpedienteRepositorio expedientes,
-    IConsultaConfiguracion configuracion,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
+    IFirmaConCodigo firma,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
@@ -66,36 +111,13 @@ public class VerificarInformeEvaluacionCasoUso(
     {
         var expediente = await ObtenerExpedienteAsync.EjecutarAsync(expedientes, expedienteId, cancelacion);
 
-        UsuarioId? cofirmante = null;
-        if (peticion.DocenteCofirmanteId is { } idCofirmante)
+        // Aprobar una evaluacion conforme es firmar el informe de aprobacion en nombre de la comision (cambio #45).
+        if (peticion.Conforme && expediente.InformeEvaluacionVigente?.Resultado == ResultadoEvaluacion.Conforme)
         {
-            var comision = await configuracion.ObtenerComisionVigenteAsync(cancelacion)
-                ?? throw new ExcepcionDominio("No hay una comision vigente configurada.");
-
-            cofirmante = new UsuarioId(idCofirmante);
-            if (!comision.DocentesIds.Contains(cofirmante.Value))
-            {
-                throw new ExcepcionDominio("El docente cofirmante debe integrar la comision vigente.");
-            }
+            await firma.ExigirCodigoAsync(usuarioActual.Id, expedienteId.Valor, peticion.CodigoFirma, cancelacion);
         }
 
-        var docenteAsignado = expediente.DocenteAsignadoId;
-        expediente.VerificarInformeEvaluacion(peticion.Conforme, cofirmante, peticion.Motivo, usuarioActual.Id, reloj.UtcAhora);
+        expediente.VerificarInformeEvaluacion(peticion.Conforme, peticion.Motivo, usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
-
-        if (!peticion.Conforme && docenteAsignado is { } docenteId)
-        {
-            var docente = await usuarios.ObtenerAsync(docenteId, cancelacion);
-            await NotificacionesTramite.EnviarSinBloquear(
-                notificaciones, docente?.Correo, "SIGPPU: informe de evaluacion devuelto",
-                $"El presidente de comision devolvio el informe. Motivo: {peticion.Motivo}", cancelacion);
-        }
-        else if (peticion.Conforme && expediente.Estado == EstadoExpediente.Observado)
-        {
-            var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
-            await NotificacionesTramite.EnviarSinBloquear(
-                notificaciones, estudiante?.Correo, "SIGPPU: informe observado",
-                "Tu informe de practicas fue observado. Revisa el informe de evaluacion adjunto en el sistema.", cancelacion);
-        }
     }
 }

@@ -1,154 +1,139 @@
 using System.Text.Json;
 using DocumentFormat.OpenXml.Wordprocessing;
-using SIGPPU.Application.Configuracion.Contratos;
 using SIGPPU.Domain.Prerrevision;
 
 namespace SIGPPU.Infrastructure.Prerrevision.Reglas;
 
-internal sealed class ReglaFuente : IEstrategiaRegla
+internal sealed class ReglaFuente : ReglaPorFragmento
 {
-    public string Tipo => "Fuente";
+    public override string Tipo => "Fuente";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override Severidad Severidad => Severidad.Error;
+
+    protected override string Describir(JsonElement parametros) => $"Fuente {Texto(parametros, "nombre", "Arial")}";
+
+    protected override string? Verificar(RunProperties? propiedades, JsonElement parametros)
     {
-        var parametros = JsonSerializer.Deserialize<JsonElement>(regla.ParametrosJson);
-        var fuenteEsperada = parametros.GetProperty("nombre").GetString() ?? "Arial";
-
-        var numero = 0;
-        foreach (var ejecucion in cuerpo.Descendants<Run>())
-        {
-            numero++;
-            var fuente = ejecucion.RunProperties?.RunFonts?.Ascii?.Value;
-            if (fuente is not null && !fuente.Equals(fuenteEsperada, StringComparison.OrdinalIgnoreCase))
-            {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Ejecucion de texto #{numero}", $"Se esperaba la fuente {fuenteEsperada} y se encontro {fuente}.",
-                    Severidad.Error);
-            }
-        }
+        var esperada = Texto(parametros, "nombre", "Arial");
+        var fuente = propiedades?.RunFonts?.Ascii?.Value;
+        return fuente is not null && !fuente.Equals(esperada, StringComparison.OrdinalIgnoreCase)
+            ? $"Usa la fuente {fuente}; la guia pide {esperada}."
+            : null;
     }
 }
 
-internal sealed class ReglaTamanoFuente : IEstrategiaRegla
+internal sealed class ReglaTamanoFuente : ReglaPorFragmento
 {
-    public string Tipo => "TamanoFuente";
+    public override string Tipo => "TamanoFuente";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override Severidad Severidad => Severidad.Error;
+
+    protected override string Describir(JsonElement parametros) => $"Tamano de letra {Numero(parametros, "puntos", 11):0.#} pt";
+
+    protected override string? Verificar(RunProperties? propiedades, JsonElement parametros)
     {
-        var parametros = JsonSerializer.Deserialize<JsonElement>(regla.ParametrosJson);
-        var puntosEsperados = parametros.GetProperty("puntos").GetDecimal();
-        var mediosPuntosEsperados = (puntosEsperados * 2).ToString("0");
-
-        var numero = 0;
-        foreach (var ejecucion in cuerpo.Descendants<Run>())
-        {
-            numero++;
-            var tamano = ejecucion.RunProperties?.FontSize?.Val?.Value;
-            if (tamano is not null && tamano != mediosPuntosEsperados)
-            {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Ejecucion de texto #{numero}",
-                    $"Se esperaba un tamano de {puntosEsperados} pt y se encontro {decimal.Parse(tamano) / 2} pt.",
-                    Severidad.Error);
-            }
-        }
+        var puntos = Numero(parametros, "puntos", 11);
+        var tamano = propiedades?.FontSize?.Val?.Value;
+        return tamano is not null && tamano != (puntos * 2).ToString("0")
+            ? $"Usa letra de {decimal.Parse(tamano) / 2:0.#} pt; la guia pide {puntos:0.#} pt."
+            : null;
     }
 }
 
-internal sealed class ReglaColorFuente : IEstrategiaRegla
+internal sealed class ReglaColorFuente : ReglaPorFragmento
 {
-    public string Tipo => "ColorFuente";
+    public override string Tipo => "ColorFuente";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override Severidad Severidad => Severidad.Advertencia;
+
+    protected override string Describir(JsonElement parametros) =>
+        Texto(parametros, "valor", "000000") == "000000" ? "Texto en color negro" : $"Texto en color #{Texto(parametros, "valor", "000000")}";
+
+    protected override string? Verificar(RunProperties? propiedades, JsonElement parametros)
     {
-        var parametros = JsonSerializer.Deserialize<JsonElement>(regla.ParametrosJson);
-        var colorEsperado = parametros.GetProperty("valor").GetString() ?? "000000";
-
-        var numero = 0;
-        foreach (var ejecucion in cuerpo.Descendants<Run>())
-        {
-            numero++;
-            var color = ejecucion.RunProperties?.Color?.Val?.Value;
-            if (color is not null && !color.Equals("auto", StringComparison.OrdinalIgnoreCase)
-                && !color.Equals(colorEsperado, StringComparison.OrdinalIgnoreCase))
-            {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Ejecucion de texto #{numero}", $"Se esperaba el color {colorEsperado} y se encontro {color}.",
-                    Severidad.Advertencia);
-            }
-        }
+        var esperado = Texto(parametros, "valor", "000000");
+        var color = propiedades?.Color?.Val?.Value;
+        return color is not null && !color.Equals("auto", StringComparison.OrdinalIgnoreCase)
+            && !color.Equals(esperado, StringComparison.OrdinalIgnoreCase)
+            ? $"Texto en color #{color}; la guia pide #{esperado}."
+            : null;
     }
 }
 
-internal sealed class ReglaInterlineado : IEstrategiaRegla
+internal sealed class ReglaInterlineado : ReglaPorParrafo
 {
-    public string Tipo => "Interlineado";
+    public override string Tipo => "Interlineado";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override Severidad Severidad => Severidad.Advertencia;
+
+    protected override string Describir(JsonElement parametros) => $"Interlineado {Numero(parametros, "valor", 1.5m):0.0#}";
+
+    protected override string? Verificar(Paragraph parrafo, JsonElement parametros)
     {
-        var numero = 0;
-        foreach (var parrafo in cuerpo.Elements<Paragraph>())
+        var valor = Numero(parametros, "valor", 1.5m);
+        var espaciado = parrafo.ParagraphProperties?.SpacingBetweenLines;
+        if (espaciado is null)
         {
-            numero++;
-            if (string.IsNullOrWhiteSpace(parrafo.InnerText))
-            {
-                continue;
-            }
-
-            var espaciado = parrafo.ParagraphProperties?.SpacingBetweenLines;
-            if (espaciado is null)
-            {
-                continue;
-            }
-
-            if (espaciado.LineRule?.Value != LineSpacingRuleValues.Auto || espaciado.Line?.Value != "360")
-            {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Parrafo #{numero}", "El interlineado del parrafo no es 1.5 (360 unidades, regla Auto).",
-                    Severidad.Advertencia);
-            }
+            return null;
         }
+
+        var esperado = ((int)Math.Round(valor * 240)).ToString();
+        if (espaciado.LineRule?.Value == LineSpacingRuleValues.Auto && espaciado.Line?.Value == esperado)
+        {
+            return null;
+        }
+
+        var actual = espaciado.LineRule?.Value == LineSpacingRuleValues.Auto && int.TryParse(espaciado.Line?.Value, out var lineas)
+            ? $"{lineas / 240m:0.0#}"
+            : "exacto o minimo";
+        return $"Interlineado {actual}; la guia pide {valor:0.0#}.";
     }
 }
 
-internal sealed class ReglaAlineacion : IEstrategiaRegla
+internal sealed class ReglaAlineacion : ReglaPorParrafo
 {
-    public string Tipo => "Alineacion";
-
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    private static readonly Dictionary<string, JustificationValues> Alineaciones = new(StringComparer.OrdinalIgnoreCase)
     {
-        var numero = 0;
-        foreach (var parrafo in cuerpo.Elements<Paragraph>())
-        {
-            numero++;
-            var esTitulo = parrafo.ParagraphProperties?.ParagraphStyleId?.Val?.Value?.StartsWith("Heading", StringComparison.OrdinalIgnoreCase)
-                ?? false;
-            if (string.IsNullOrWhiteSpace(parrafo.InnerText) || esTitulo)
-            {
-                continue;
-            }
+        ["Justificado"] = JustificationValues.Both,
+        ["Izquierda"] = JustificationValues.Left,
+        ["Centrado"] = JustificationValues.Center,
+        ["Derecha"] = JustificationValues.Right,
+    };
 
-            var alineacion = parrafo.ParagraphProperties?.Justification?.Val?.Value;
-            if (alineacion is not null && alineacion != JustificationValues.Both)
-            {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Parrafo #{numero}", "El parrafo de texto no esta justificado.", Severidad.Advertencia);
-            }
+    public override string Tipo => "Alineacion";
+
+    protected override Severidad Severidad => Severidad.Advertencia;
+
+    protected override string Describir(JsonElement parametros) => $"Texto {Texto(parametros, "valor", "Justificado").ToLowerInvariant()}";
+
+    protected override string? Verificar(Paragraph parrafo, JsonElement parametros)
+    {
+        if (TextoParrafo.EsTitulo(parrafo))
+        {
+            return null;
         }
+
+        var nombre = Texto(parametros, "valor", "Justificado");
+        var esperada = Alineaciones.GetValueOrDefault(nombre, JustificationValues.Both);
+        var alineacion = parrafo.ParagraphProperties?.Justification?.Val?.Value;
+        return alineacion is not null && alineacion != esperada
+            ? $"El parrafo no esta {nombre.ToLowerInvariant()}."
+            : null;
     }
 }
 
-internal sealed class ReglaMargenes : IEstrategiaRegla
+internal sealed class ReglaMargenes : ReglaBase
 {
-    public string Tipo => "Margenes";
+    public override string Tipo => "Margenes";
 
-    public IEnumerable<Incumplimiento> Evaluar(Body cuerpo, ReglaPrerrevisionDto regla)
+    protected override string Describir(JsonElement parametros) => $"Margenes de {Numero(parametros, "cm", 2.54m):0.0#} cm";
+
+    protected override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
     {
-        var parametros = JsonSerializer.Deserialize<JsonElement>(regla.ParametrosJson);
-        var cm = parametros.GetProperty("cm").GetDecimal();
+        var cm = Numero(parametros, "cm", 2.54m);
         var twipsEsperados = (int)Math.Round(cm / 2.54m * 1440);
 
-        var margenes = cuerpo.Elements<SectionProperties>().FirstOrDefault()?.Elements<PageMargin>().FirstOrDefault();
+        var margenes = documento.Cuerpo.Elements<SectionProperties>().FirstOrDefault()?.Elements<PageMargin>().FirstOrDefault();
         if (margenes is null)
         {
             yield break;
@@ -166,9 +151,9 @@ internal sealed class ReglaMargenes : IEstrategiaRegla
         {
             if (valor is not null && Math.Abs(valor.Value - twipsEsperados) > 10)
             {
-                yield return Incumplimiento.DeRegla(
-                    regla.Id, $"Margen {nombre}", $"Se esperaban {cm} cm y se encontraron {valor / 1440.0 * 2.54:0.00} cm.",
-                    Severidad.Error);
+                yield return new HallazgoRegla(
+                    $"Margen {nombre}", $"Margen {nombre} de {valor / 1440.0 * 2.54:0.00} cm; la guia pide {cm:0.0#} cm.",
+                    Severidad.Error, null);
             }
         }
     }

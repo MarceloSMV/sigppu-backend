@@ -6,20 +6,19 @@ using SIGPPU.Application.Tramite.Puertos;
 using SIGPPU.Domain.Comun;
 using SIGPPU.Domain.Identidad;
 using SIGPPU.Domain.Tramite;
+using SIGPPU.Domain.Tramite.Servicios;
 
 namespace SIGPPU.Application.Tramite;
 
 public record AsignarPeticion(Guid DocenteId);
 
-public record CargaDocenteDto(Guid DocenteId, int ExpedientesActivos);
+public record CargaDocenteDto(Guid DocenteId, int ExpedientesActivos, string? Nombre = null);
 
 public record AsignacionPropuestaDto(bool EsReiterativo, Guid? DocentePropuestoId);
 
 public class AsignarExpedienteCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaConfiguracion configuracion,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
@@ -27,26 +26,15 @@ public class AsignarExpedienteCasoUso(
     {
         var expediente = await ObtenerExpedienteAsync.EjecutarAsync(expedientes, expedienteId, cancelacion);
 
-        var comision = await configuracion.ObtenerComisionVigenteAsync(cancelacion)
-            ?? throw new ExcepcionDominio("No hay una comision vigente configurada.");
-
+        var comision = await ComisionDelTramite.ObtenerAsync(configuracion, cancelacion);
         var docenteId = new UsuarioId(peticion.DocenteId);
-        if (!comision.DocentesIds.Contains(docenteId))
-        {
-            throw new ExcepcionDominio("El docente no integra la comision vigente (RN-07).");
-        }
 
-        expediente.Asignar(docenteId, usuarioActual.Id, reloj.UtcAhora);
+        expediente.Asignar(docenteId, comision, usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
-
-        var docente = await usuarios.ObtenerAsync(docenteId, cancelacion);
-        await NotificacionesTramite.EnviarSinBloquear(
-            notificaciones, docente?.Correo, "SIGPPU: expediente asignado",
-            $"Se te asigno el expediente de la empresa {expediente.EmpresaNombre} para su evaluacion.", cancelacion);
     }
 }
 
-public class ConsultarCargaDocenteCasoUso(IExpedienteRepositorio expedientes, IConsultaConfiguracion configuracion)
+public class ConsultarCargaDocenteCasoUso(IExpedienteRepositorio expedientes, IConsultaConfiguracion configuracion, IConsultaUsuarios usuarios)
 {
     public async Task<IReadOnlyList<CargaDocenteDto>> EjecutarAsync(CancellationToken cancelacion = default)
     {
@@ -56,13 +44,15 @@ public class ConsultarCargaDocenteCasoUso(IExpedienteRepositorio expedientes, IC
             return [];
         }
 
-        var activos = await expedientes.ListarTodosAsync(cancelacion);
+        var todos = await expedientes.ListarTodosAsync(cancelacion);
+        var resultado = new List<CargaDocenteDto>();
+        foreach (var docenteId in comision.DocentesIds)
+        {
+            var docente = await usuarios.ObtenerAsync(docenteId, cancelacion);
+            resultado.Add(new CargaDocenteDto(docenteId.Valor, CargaDocente.Contar(todos, docenteId), docente?.Nombres));
+        }
 
-        return comision.DocentesIds
-            .Select(docenteId => new CargaDocenteDto(
-                docenteId.Valor,
-                activos.Count(e => e.Estado != EstadoExpediente.Concluido && e.DocenteAsignadoId == docenteId)))
-            .ToList();
+        return resultado;
     }
 }
 

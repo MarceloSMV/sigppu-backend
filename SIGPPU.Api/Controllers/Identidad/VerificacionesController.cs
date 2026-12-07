@@ -12,8 +12,8 @@ public class VerificacionesController(VerificarCodigoCasoUso verificar, Confirma
     [HttpPost("confirmar")]
     public async Task<IActionResult> Confirmar(VerificarCodigoPeticion peticion, CancellationToken cancelacion)
     {
-        var correcto = await verificar.EjecutarAsync(peticion, cancelacion);
-        return correcto ? Ok() : StatusCode(StatusCodes.Status422UnprocessableEntity);
+        await verificar.EjecutarAsync(peticion, cancelacion);
+        return Ok();
     }
 
     [HttpGet("confirmar-acceso")]

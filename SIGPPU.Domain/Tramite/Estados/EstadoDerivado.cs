@@ -1,8 +1,11 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoDerivado : IEstadoExpediente
+// Espera que el presidente asigne un docente de la comision (RF-15, RN-07).
+public sealed class EstadoDerivado : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Derivado;
+    public override EstadoExpediente Nombre => EstadoExpediente.Derivado;
 
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [EstadoExpediente.Asignado];
+    public override bool EsperaAsignacion => true;
+
+    public override EstadoExpediente Asignar() => EstadoExpediente.Asignado;
 }

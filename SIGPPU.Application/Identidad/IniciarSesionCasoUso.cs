@@ -8,7 +8,8 @@ using SIGPPU.Domain.Identidad;
 namespace SIGPPU.Application.Identidad;
 
 public class IniciarSesionCasoUso(
-    IEstudianteRepositorio estudiantes,
+    IPracticanteRepositorio practicantes,
+    IRepositorioEstudiantesUniversidad universidad,
     IDocenteRepositorio docentes,
     ISecretariaRepositorio secretarias,
     IConsultaConfiguracion configuracion,
@@ -17,10 +18,10 @@ public class IniciarSesionCasoUso(
 {
     public async Task<IniciarSesionRespuesta> EjecutarAsync(IniciarSesionPeticion peticion, CancellationToken cancelacion = default)
     {
-        var estudiante = await estudiantes.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
+        var estudiante = await practicantes.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
         if (estudiante is not null)
         {
-            return IniciarSesionComo(estudiante, peticion.Contrasena);
+            return await IniciarSesionComoAsync(estudiante, peticion.Contrasena, cancelacion);
         }
 
         var docente = await docentes.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
@@ -38,7 +39,7 @@ public class IniciarSesionCasoUso(
         throw new ExcepcionCredencialesInvalidas();
     }
 
-    private IniciarSesionRespuesta IniciarSesionComo(Estudiante estudiante, string contrasena)
+    private async Task<IniciarSesionRespuesta> IniciarSesionComoAsync(Practicante estudiante, string contrasena, CancellationToken cancelacion)
     {
         if (estudiante.EstadoCuenta == EstadoCuenta.Bloqueada)
         {
@@ -51,8 +52,10 @@ public class IniciarSesionCasoUso(
             throw new ExcepcionCredencialesInvalidas();
         }
 
-        var token = generadorToken.Generar(estudiante.Id, Rol.Estudiante, estudiante.NombreCompleto, out var expiraUtc);
-        return new IniciarSesionRespuesta(token, expiraUtc, estudiante.NombreCompleto, Rol.Estudiante);
+        var nombre = (await universidad.BuscarPorCodigoAsync(estudiante.CodigoEstudiante, cancelacion))?.NombreCompleto
+            ?? estudiante.CodigoEstudiante;
+        var token = generadorToken.Generar(estudiante.Id, Rol.Estudiante, nombre, out var expiraUtc);
+        return new IniciarSesionRespuesta(token, expiraUtc, nombre, Rol.Estudiante);
     }
 
     private async Task<IniciarSesionRespuesta> IniciarSesionComoAsync(Docente docente, string contrasena, CancellationToken cancelacion)

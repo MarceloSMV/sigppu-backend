@@ -44,6 +44,20 @@ public class Comision : RaizAgregado<ComisionId>
         return comision;
     }
 
+    // Suma un docente como integrante (no presidente) de la comision vigente; si ya lo es, no hace nada.
+    public void AgregarIntegrante(UsuarioId docenteId)
+    {
+        if (!Vigente)
+        {
+            throw new ExcepcionDominio("Solo se agregan integrantes a la comision vigente.");
+        }
+
+        if (_integrantes.All(i => i.UsuarioId != docenteId))
+        {
+            _integrantes.Add(new IntegranteComision(docenteId, EsPresidente: false));
+        }
+    }
+
     public bool EsIntegranteVigente(UsuarioId usuarioId) =>
         Vigente && _integrantes.Any(i => i.UsuarioId == usuarioId);
 

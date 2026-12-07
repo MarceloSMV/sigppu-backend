@@ -1,8 +1,11 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoObservado : IEstadoExpediente
+// Secretaria notifica la devolucion; el estudiante presenta la version corregida, que vuelve al docente (RF-20, RF-21, RN-08).
+public sealed class EstadoObservado : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Observado;
+    public override EstadoExpediente Nombre => EstadoExpediente.Observado;
 
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [EstadoExpediente.Asignado];
+    public override EstadoExpediente GestionarDevolucion() => Nombre;
+
+    public override EstadoExpediente PresentarVersionCorregida() => EstadoExpediente.Asignado;
 }

@@ -1,5 +1,6 @@
 using SIGPPU.Application.Comun.Excepciones;
 using SIGPPU.Application.Comun.Puertos;
+using SIGPPU.Application.Configuracion.Contratos;
 using SIGPPU.Application.Tramite.Puertos;
 using SIGPPU.Domain.Comun;
 using SIGPPU.Domain.Tramite;
@@ -11,6 +12,7 @@ public record AdjuntarDocumentoPeticion(ExpedienteId ExpedienteId, TipoDocumento
 public class AdjuntarDocumentoCasoUso(
     IExpedienteRepositorio expedientes,
     IAlmacenArchivos almacen,
+    IConsultaConfiguracion configuracion,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
@@ -18,17 +20,18 @@ public class AdjuntarDocumentoCasoUso(
     {
         var expediente = await ObtenerExpedientePropioAsync(expedientes, usuarioActual, peticion.ExpedienteId, cancelacion);
 
-        using var memoria = new MemoryStream();
-        await peticion.Contenido.CopyToAsync(memoria, cancelacion);
-        var bytes = memoria.ToArray();
+        var bytes = await ArchivoSubido.LeerAsync(peticion.Contenido, configuracion, cancelacion);
+        FormatoArchivo.ExigirPdf(bytes, peticion.NombreOriginal);
         var huella = HuellaArchivo.CalcularDesde(bytes);
 
-        var clave = $"expedientes/{expediente.Id.Valor}/documentos/{peticion.Tipo}/{Guid.NewGuid():N}";
-        memoria.Position = 0;
+        var clave = $"expedientes/{expediente.Id.Valor}/documentos/{peticion.Tipo}/{Guid.NewGuid():N}.pdf";
+        using var memoria = new MemoryStream(bytes);
         await almacen.GuardarAsync(clave, memoria, cancelacion);
 
-        expediente.AdjuntarDocumento(peticion.Tipo, clave, huella, peticion.NombreOriginal, bytes.LongLength, reloj.UtcAhora);
+        var reemplazado = expediente.AdjuntarDocumento(peticion.Tipo, clave, huella, peticion.NombreOriginal, bytes.LongLength, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
+
+        await ArchivosReemplazados.EliminarAsync(almacen, reemplazado?.ClaveArchivo, cancelacion);
     }
 
     internal static async Task<Expediente> ObtenerExpedientePropioAsync(

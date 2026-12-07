@@ -15,7 +15,11 @@ const string PoliticaAngular = "AngularDev";
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
-    .AddJsonOptions(opciones => opciones.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+    .AddJsonOptions(opciones =>
+    {
+        opciones.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        opciones.JsonSerializerOptions.Converters.Add(new SIGPPU.Api.Comun.IdentificadorJsonConverterFactory());
+    });
 builder.Services.AddProblemDetails(opciones =>
 {
     opciones.CustomizeProblemDetails = contexto =>
@@ -74,10 +78,16 @@ if (app.Environment.IsDevelopment())
     using var ambito = app.Services.CreateScope();
     var contexto = ambito.ServiceProvider.GetRequiredService<SigppuDbContext>();
     await contexto.Database.MigrateAsync();
+    await SIGPPU.Infrastructure.Identidad.Universidad.SimuladorBaseUniversidad.PrepararAsync(
+        ambito.ServiceProvider.GetRequiredService<SIGPPU.Infrastructure.Identidad.Universidad.UniversidadDbContext>());
     await DatosSemilla.SembrarAsync(contexto, ambito.ServiceProvider.GetRequiredService<IHashContrasenas>());
 }
 
-app.UseHttpsRedirection();
+// En desarrollo la API corre solo en HTTP (dotnet run --urls http://localhost:5181); redirigir a HTTPS no aplica.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 app.UseCors(PoliticaAngular);
 app.UseAuthentication();
 app.UseAuthorization();

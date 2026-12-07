@@ -23,7 +23,6 @@ public class SecretariaConfiguracion : IEntityTypeConfiguration<Secretaria>
             .HasColumnName("correo")
             .HasMaxLength(200)
             .IsRequired();
-        builder.HasIndex(s => s.Correo).IsUnique();
 
         builder.Property(s => s.HashContrasena).HasColumnName("hash_contrasena").IsRequired();
         builder.Property(s => s.Nombres).HasColumnName("nombres").HasMaxLength(200).IsRequired();

@@ -10,7 +10,11 @@ namespace SIGPPU.Api.Controllers.Tramite;
 public class AsignacionesController(
     AsignarExpedienteCasoUso asignar,
     ConsultarCargaDocenteCasoUso cargaDocente,
-    ProponerAsignacionCasoUso proponer) : ControllerBase
+    ProponerAsignacionCasoUso proponer,
+    ClasificarInformeCasoUso clasificar,
+    CorregirClasificacionCasoUso corregirClasificacion,
+    CrearAreaYClasificarInformeCasoUso crearAreaYClasificar,
+    SugerirDocentesCasoUso sugerirDocentes) : ControllerBase
 {
     [HttpGet("api/docentes/carga")]
     public async Task<IActionResult> ConsultarCarga(CancellationToken cancelacion)
@@ -22,6 +26,36 @@ public class AsignacionesController(
     public async Task<IActionResult> ConsultarPropuesta(Guid expedienteId, CancellationToken cancelacion)
     {
         return Ok(await proponer.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion));
+    }
+
+    // Lista de docentes ordenada por coincidencia con el area del informe y por carga (cambio #29).
+    [HttpGet("api/expedientes/{expedienteId}/docentes-sugeridos")]
+    public async Task<IActionResult> DocentesSugeridos(Guid expedienteId, CancellationToken cancelacion)
+    {
+        return Ok(await sugerirDocentes.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion));
+    }
+
+    // La IA lee el informe (sin caratula ni datos personales) y propone su area de especializacion.
+    [HttpPost("api/expedientes/{expedienteId}/clasificacion")]
+    public async Task<IActionResult> Clasificar(Guid expedienteId, CancellationToken cancelacion)
+    {
+        return Ok(await clasificar.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion));
+    }
+
+    // El presidente corrige (o fija sin IA) el area del informe.
+    [HttpPut("api/expedientes/{expedienteId}/clasificacion")]
+    public async Task<IActionResult> CorregirClasificacion(
+        Guid expedienteId, CorregirClasificacionPeticion peticion, CancellationToken cancelacion)
+    {
+        return Ok(await corregirClasificacion.EjecutarAsync(new ExpedienteId(expedienteId), peticion, cancelacion));
+    }
+
+    // El presidente confirma crear el area sugerida por la IA: se agrega al catalogo y el informe queda en ella (cambio #38).
+    [HttpPost("api/expedientes/{expedienteId}/clasificacion/area-nueva")]
+    public async Task<IActionResult> CrearAreaYClasificar(
+        Guid expedienteId, CrearAreaParaInformePeticion peticion, CancellationToken cancelacion)
+    {
+        return Ok(await crearAreaYClasificar.EjecutarAsync(new ExpedienteId(expedienteId), peticion, cancelacion));
     }
 
     [HttpPost("api/expedientes/{expedienteId}/asignaciones")]

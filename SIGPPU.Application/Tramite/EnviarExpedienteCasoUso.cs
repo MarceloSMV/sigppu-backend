@@ -1,6 +1,5 @@
 using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Configuracion.Contratos;
-using SIGPPU.Application.Identidad.Contratos;
 using SIGPPU.Application.Prerrevision.Contratos;
 using SIGPPU.Application.Tramite.Puertos;
 using SIGPPU.Domain.Comun;
@@ -12,8 +11,6 @@ public class EnviarExpedienteCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaConfiguracion configuracion,
     IServicioPrerrevision prerrevision,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
@@ -24,34 +21,24 @@ public class EnviarExpedienteCasoUso(
         var parametros = await configuracion.ObtenerParametrosAsync(cancelacion)
             ?? throw new ExcepcionDominio("No hay parametros configurados.");
 
-        var completos = expediente.TieneDocumentosCompletos(parametros.RequisitosObligatorios);
-        expediente.Enviar(completos, usuarioActual.Id, reloj.UtcAhora);
+        var formato = await ConsultarFormatoAsync(expediente, cancelacion);
+        expediente.Enviar(parametros.RequisitosObligatorios, formato, usuarioActual.Id, reloj.UtcAhora);
 
         await expedientes.GuardarCambiosAsync(cancelacion);
-
-        await EjecutarPrerrevisionSinBloquear(expediente, cancelacion);
-
-        var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
-        await NotificacionesTramite.EnviarSinBloquear(
-            notificaciones, estudiante?.Correo, "SIGPPU: expediente presentado",
-            "Tu expediente de practicas fue presentado y esta en revision por la Secretaria.", cancelacion);
     }
 
-    private async Task EjecutarPrerrevisionSinBloquear(Expediente expediente, CancellationToken cancelacion)
+    // Traduce el resultado del contexto Prerrevision al valor que el agregado usa para decidir el envio (D-29).
+    // La decision (exigir formato aprobado) la toma Expediente.Enviar.
+    private async Task<ResultadoFormatoInforme?> ConsultarFormatoAsync(Expediente expediente, CancellationToken cancelacion)
     {
-        if (expediente.Versiones.Count == 0)
+        if (expediente.Informe is not { } informe)
         {
-            return;
+            return null;
         }
 
-        try
-        {
-            var ultimaVersion = expediente.Versiones[^1];
-            await prerrevision.PrerrevisarAsync(ultimaVersion.Id, ultimaVersion.ClaveArchivo, cancelacion);
-        }
-        catch (Exception)
-        {
-            // RN-05: la prerrevision nunca bloquea ni revierte el envio del expediente.
-        }
+        var resultado = await prerrevision.ConsultarAsync(informe.Id, cancelacion);
+        return resultado is null
+            ? null
+            : new ResultadoFormatoInforme(resultado.FormatoAprobado, resultado.ReglasEvaluables - resultado.ReglasCumplidas);
     }
 }

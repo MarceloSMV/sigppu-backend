@@ -7,7 +7,8 @@ public interface IExpedienteRepositorio
 {
     Task<Expediente?> BuscarPorIdAsync(ExpedienteId id, CancellationToken cancelacion = default);
 
-    Task<Expediente?> BuscarActivoDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default);
+    // RN-04 (cambio #32): cualquier expediente del estudiante, en tramite o concluido.
+    Task<bool> ExisteDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default);
 
     Task<IReadOnlyList<Expediente>> ListarDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default);
 

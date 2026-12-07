@@ -7,12 +7,29 @@ namespace SIGPPU.Api.Controllers.Identidad;
 [ApiController]
 [Route("api/identidad/estudiantes/autorregistro")]
 [AllowAnonymous]
-public class AutorregistrosController(AutorregistrarEstudianteCasoUso casoUso) : ControllerBase
+public class AutorregistrosController(
+    IniciarAutorregistroEstudianteCasoUso iniciarCasoUso,
+    VerificarCodigoCasoUso verificarCasoUso,
+    CompletarAutorregistroEstudianteCasoUso completarCasoUso) : ControllerBase
 {
-    [HttpPost]
-    public async Task<IActionResult> Autorregistrar(AutorregistroEstudiantePeticion peticion, CancellationToken cancelacion)
+    [HttpPost("iniciar")]
+    public async Task<IActionResult> Iniciar(IniciarAutorregistroPeticion peticion, CancellationToken cancelacion)
     {
-        await casoUso.EjecutarAsync(peticion, cancelacion);
-        return Ok();
+        await iniciarCasoUso.EjecutarAsync(peticion, cancelacion);
+        return Ok(new { mensaje = "Se ha enviado un codigo de verificacion a tu correo institucional." });
+    }
+
+    [HttpPost("verificar")]
+    public async Task<IActionResult> Verificar(VerificarCodigoPeticion peticion, CancellationToken cancelacion)
+    {
+        await verificarCasoUso.EjecutarAsync(peticion, cancelacion);
+        return Ok(new { mensaje = "Codigo verificado. Ahora crea tu contrasena." });
+    }
+
+    [HttpPost("completar")]
+    public async Task<IActionResult> Completar(CompletarAutorregistroPeticion peticion, CancellationToken cancelacion)
+    {
+        await completarCasoUso.EjecutarAsync(peticion, cancelacion);
+        return Ok(new { mensaje = "Cuenta creada exitosamente. Ya puedes iniciar sesion." });
     }
 }

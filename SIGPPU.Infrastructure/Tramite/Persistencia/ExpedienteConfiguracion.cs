@@ -21,14 +21,6 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
             .HasConversion(id => id.Valor, valor => new UsuarioId(valor))
             .HasColumnName("estudiante_id");
 
-        builder.Property(e => e.EmpresaNombre).HasColumnName("empresa_nombre").HasMaxLength(200).IsRequired();
-        builder.Property(e => e.EmpresaRuc).HasColumnName("empresa_ruc").HasMaxLength(20);
-
-        builder.ComplexProperty(e => e.PeriodoPractica, periodo =>
-        {
-            periodo.Property(p => p.FechaInicio).HasColumnName("practica_inicio");
-            periodo.Property(p => p.FechaFin).HasColumnName("practica_fin");
-        });
 
         builder.Property(e => e.Estado)
             .HasColumnName("estado")
@@ -37,6 +29,7 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
             .IsRequired();
 
         builder.Property(e => e.EsReiterativo).HasColumnName("es_reiterativo");
+        builder.Property(e => e.DevolucionPorNotificar).HasColumnName("devolucion_por_notificar");
         builder.Property(e => e.FechaRegistro).HasColumnName("fecha_registro");
         builder.Property(e => e.FechaPresentacion).HasColumnName("fecha_presentacion");
 
@@ -124,6 +117,19 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
             informes.Property(i => i.MotivoDevolucion).HasColumnName("motivo_devolucion");
             informes.Property(i => i.FechaVerificacion).HasColumnName("fecha_verificacion");
 
+            // Informe de aprobacion del docente (cambio #45): columnas nulas en la misma tabla.
+            informes.OwnsOne(i => i.InformeDocente, archivo =>
+            {
+                archivo.Property(a => a.ClaveArchivo).HasColumnName("informe_docente_clave").HasMaxLength(300);
+                archivo.Property(a => a.NombreOriginal).HasColumnName("informe_docente_nombre").HasMaxLength(255);
+                archivo.Property(a => a.Huella)
+                    .HasConversion(h => h.ValorHex, valor => new HuellaArchivo(valor))
+                    .HasColumnName("informe_docente_huella")
+                    .HasMaxLength(64);
+                archivo.Property(a => a.TamanoBytes).HasColumnName("informe_docente_tamano_bytes");
+                archivo.Ignore(a => a.EsPdf);
+            });
+
             informes.OwnsMany(i => i.Resultados, resultados =>
             {
                 resultados.ToTable("resultados_punto", "tramite");
@@ -138,10 +144,8 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
                     .HasConversion(id => id.Valor, valor => new PuntoEstructuraId(valor))
                     .HasColumnName("punto_estructura_id");
                 resultados.Property(r => r.Resultado).HasColumnName("resultado").HasConversion<string>().HasMaxLength(20);
-                resultados.Property(r => r.ItemObservacionId)
-                    .HasConversion(id => id.HasValue ? id.Value.Valor : (Guid?)null, valor => valor.HasValue ? new ItemObservacionId(valor.Value) : null)
-                    .HasColumnName("item_observacion_id");
                 resultados.Property(r => r.Justificacion).HasColumnName("justificacion");
+                resultados.Property(r => r.AsistidoPorIA).HasColumnName("asistido_por_ia").HasDefaultValue(false);
             });
         });
 
@@ -171,9 +175,9 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
                 .HasConversion(id => id.Valor, valor => new UsuarioId(valor))
                 .HasColumnName("presidente_id");
             aprobacion.Property(a => a.FechaFirmaPresidente).HasColumnName("fecha_firma_presidente");
-            aprobacion.Property(a => a.DocenteCofirmanteId)
-                .HasConversion(id => id.HasValue ? id.Value.Valor : (Guid?)null, valor => valor.HasValue ? new UsuarioId(valor.Value) : null)
-                .HasColumnName("docente_cofirmante_id");
+            aprobacion.Property(a => a.DocenteEvaluadorId)
+                .HasConversion(id => id.Valor, valor => new UsuarioId(valor))
+                .HasColumnName("docente_evaluador_id");
             aprobacion.Property(a => a.FechaFirmaDocente).HasColumnName("fecha_firma_docente");
         });
 
@@ -182,11 +186,10 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
             constancia.ToTable("constancias", "tramite");
             constancia.Ignore(c => c.Id);
 
-            constancia.Property(c => c.Numero).HasColumnName("numero").HasMaxLength(50);
-            constancia.Property(c => c.FechaEmision).HasColumnName("fecha_emision");
-            constancia.Property(c => c.EmitidaPorId)
+            constancia.Property(c => c.FechaAvisoRecojo).HasColumnName("fecha_aviso_recojo");
+            constancia.Property(c => c.AvisadaPorId)
                 .HasConversion(id => id.Valor, valor => new UsuarioId(valor))
-                .HasColumnName("emitida_por_id");
+                .HasColumnName("avisada_por_id");
         });
 
         builder.Ignore(e => e.DocenteAsignadoId);

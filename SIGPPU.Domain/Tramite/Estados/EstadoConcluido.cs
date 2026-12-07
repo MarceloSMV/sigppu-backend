@@ -1,8 +1,7 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoConcluido : IEstadoExpediente
+// Estado final: ninguna operacion esta permitida.
+public sealed class EstadoConcluido : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Concluido;
-
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [];
+    public override EstadoExpediente Nombre => EstadoExpediente.Concluido;
 }

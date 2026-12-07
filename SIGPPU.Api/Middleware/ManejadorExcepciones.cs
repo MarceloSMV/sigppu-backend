@@ -15,8 +15,10 @@ public class ManejadorExcepciones(IProblemDetailsService problemDetailsService) 
             ExcepcionCredencialesInvalidas => (StatusCodes.Status401Unauthorized, "No autenticado"),
             ExcepcionAccesoNoAutorizado => (StatusCodes.Status403Forbidden, "Sin autorizacion"),
             ExcepcionRecursoNoEncontrado => (StatusCodes.Status404NotFound, "No encontrado"),
-            TransicionNoPermitidaExcepcion => (StatusCodes.Status409Conflict, "Transicion no permitida"),
+            TransicionNoPermitidaExcepcion => (StatusCodes.Status409Conflict, "Transición no permitida"),
             ExcepcionDominio => (StatusCodes.Status422UnprocessableEntity, "Regla de negocio incumplida"),
+            ExcepcionArchivoDemasiadoGrande => (StatusCodes.Status413PayloadTooLarge, "Archivo demasiado grande"),
+            ExcepcionServicioNoDisponible => (StatusCodes.Status503ServiceUnavailable, "Servicio no disponible"),
             _ => (StatusCodes.Status500InternalServerError, "Error interno"),
         };
 

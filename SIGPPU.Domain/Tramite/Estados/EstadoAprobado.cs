@@ -1,8 +1,9 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-public sealed class EstadoAprobado : IEstadoExpediente
+// Con la aprobacion firmada, Secretaria emite la constancia (RF-22, RN-14).
+public sealed class EstadoAprobado : EstadoExpedienteBase
 {
-    public EstadoExpediente Nombre => EstadoExpediente.Aprobado;
+    public override EstadoExpediente Nombre => EstadoExpediente.Aprobado;
 
-    public IReadOnlyCollection<EstadoExpediente> TransicionesPermitidas => [EstadoExpediente.Concluido];
+    public override EstadoExpediente NotificarRecojoConstancia() => EstadoExpediente.Concluido;
 }

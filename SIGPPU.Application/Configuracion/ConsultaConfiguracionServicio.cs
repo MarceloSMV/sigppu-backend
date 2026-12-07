@@ -7,8 +7,20 @@ public class ConsultaConfiguracionServicio(
     IComisionRepositorio comisiones,
     IParametrosTramiteRepositorio parametros,
     IGuiaRepositorio guias,
-    IBancoObservacionesRepositorio bancos) : IConsultaConfiguracion
+    IAreaEspecializacionRepositorio areas,
+    IPerfilDocenteRepositorio perfiles) : IConsultaConfiguracion
 {
+    public async Task<IReadOnlyList<AreaEspecializacionDto>> ObtenerAreasEspecializacionAsync(CancellationToken cancelacion = default) =>
+        (await areas.ListarActivasAsync(cancelacion))
+            .OrderBy(a => a.EsOtro).ThenBy(a => a.Orden)
+            .Select(a => new AreaEspecializacionDto(a.Codigo, a.Nombre, a.Descripcion))
+            .ToList();
+
+    public async Task<IReadOnlyList<AreasDocenteDto>> ObtenerAreasDocentesAsync(CancellationToken cancelacion = default) =>
+        (await perfiles.ListarAsync(cancelacion))
+            .Select(p => new AreasDocenteDto(p.DocenteId, p.Areas))
+            .ToList();
+
     public async Task<ComisionVigenteDto?> ObtenerComisionVigenteAsync(CancellationToken cancelacion = default)
     {
         var comision = await comisiones.BuscarVigenteAsync(cancelacion);
@@ -35,7 +47,8 @@ public class ConsultaConfiguracionServicio(
             parametrosTramite.TamanoMaximoMb,
             parametrosTramite.RequisitosObligatorios,
             parametrosTramite.CicloMinimo,
-            parametrosTramite.CreditosMinimos);
+            parametrosTramite.CreditosMinimos,
+            parametrosTramite.HorasMinimas);
     }
 
     public async Task<IReadOnlyList<PuntoEstructuraDto>> ObtenerPuntosEstructuraVigentesAsync(CancellationToken cancelacion = default)
@@ -49,20 +62,6 @@ public class ConsultaConfiguracionServicio(
         return guia.Puntos
             .OrderBy(p => p.Orden)
             .Select(p => new PuntoEstructuraDto(p.Id, p.Codigo, p.Titulo, p.Orden, p.Obligatorio))
-            .ToList();
-    }
-
-    public async Task<IReadOnlyList<ItemObservacionDto>> ObtenerItemsBancoVigentesAsync(CancellationToken cancelacion = default)
-    {
-        var banco = await bancos.BuscarVigenteAsync(cancelacion);
-        if (banco is null)
-        {
-            return [];
-        }
-
-        return banco.Items
-            .Where(i => i.Activo)
-            .Select(i => new ItemObservacionDto(i.Id, i.Descripcion))
             .ToList();
     }
 

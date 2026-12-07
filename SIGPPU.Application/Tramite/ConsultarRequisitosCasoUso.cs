@@ -5,9 +5,15 @@ namespace SIGPPU.Application.Tramite;
 
 public class ConsultarRequisitosCasoUso(IConsultaConfiguracion configuracion)
 {
-    public async Task<IReadOnlyList<TipoDocumento>> EjecutarAsync(CancellationToken cancelacion = default)
+    public async Task<RequisitosTramiteDto> EjecutarAsync(CancellationToken cancelacion = default)
     {
-        var parametros = await configuracion.ObtenerParametrosAsync(cancelacion);
-        return parametros?.RequisitosObligatorios ?? [];
+        var parametros = await configuracion.ObtenerParametrosAsync(cancelacion)
+            ?? throw new ExcepcionDominio("No hay parametros configurados.");
+
+        return new RequisitosTramiteDto(
+            parametros.RequisitosObligatorios,
+            parametros.DuracionMinimaMeses,
+            parametros.HorasMinimas,
+            parametros.TamanoMaximoMb);
     }
 }

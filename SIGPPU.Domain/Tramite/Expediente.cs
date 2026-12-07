@@ -14,52 +14,42 @@ public class Expediente : RaizAgregado<ExpedienteId>
     private readonly List<Devolucion> _devoluciones = [];
 
     public UsuarioId EstudianteId { get; private set; }
-    public string EmpresaNombre { get; private set; } = string.Empty;
-    public string? EmpresaRuc { get; private set; }
-    public PeriodoPractica PeriodoPractica { get; private set; } = null!;
     public EstadoExpediente Estado { get; private set; }
     public bool EsReiterativo { get; private set; }
     public DateTime FechaRegistro { get; private set; }
     public DateTime? FechaPresentacion { get; private set; }
+
+    // Observado y Secretaria aun no notifico la devolucion al estudiante. Separa "por notificar" de "en subsanacion" y
+    // evita notificar dos veces las mismas observaciones (cambio #39).
+    public bool DevolucionPorNotificar { get; private set; }
     public InformeAprobacion? InformeAprobacion { get; private set; }
     public Constancia? Constancia { get; private set; }
     public IReadOnlyList<DocumentoExpediente> Documentos => _documentos;
     public IReadOnlyList<VersionInforme> Versiones => _versiones;
+
+    // D-28: no hay historial de versiones; solo existe el informe vigente (Numero = numero de entrega).
+    public VersionInforme? Informe => _versiones.LastOrDefault();
     public IReadOnlyList<Asignacion> Asignaciones => _asignaciones;
     public IReadOnlyList<InformeEvaluacion> InformesEvaluacion => _informesEvaluacion;
     public IReadOnlyList<Devolucion> Devoluciones => _devoluciones;
-    public UsuarioId? DocenteAsignadoId => _asignaciones.FirstOrDefault(a => a.Activa)?.DocenteId;
-    public InformeEvaluacion? InformeEvaluacionVigente => _informesEvaluacion.LastOrDefault();
+    // Las colecciones se cargan desde la base sin orden garantizado: lo "vigente" se decide por fecha, nunca por posicion.
+    public UsuarioId? DocenteAsignadoId => _asignaciones.Where(a => a.Activa).MaxBy(a => a.Fecha)?.DocenteId;
+    public InformeEvaluacion? InformeEvaluacionVigente => _informesEvaluacion.MaxBy(i => i.FechaEmision);
+    public Devolucion? DevolucionVigente => _devoluciones.MaxBy(d => d.FechaNotificacion);
 
     private Expediente()
     {
     }
 
-    public static Expediente Registrar(
-        UsuarioId estudianteId,
-        string empresaNombre,
-        string? empresaRuc,
-        PeriodoPractica periodoPractica,
-        int duracionMinimaMeses,
-        DateTime ahoraUtc)
+    // Fabrica. Solo se invoca desde RegistroExpedienteServicio, que verifica RN-04 (un expediente en tramite).
+    // Cambio #30: el expediente ya no pide empresa ni RUC (constan en los documentos); se identifica por el estudiante.
+    // RN-02 (duracion minima: meses u horas) la verifica Secretaria con la constancia de trabajo al recepcionar (D-27).
+    internal static Expediente Registrar(UsuarioId estudianteId, DateTime ahoraUtc)
     {
-        if (string.IsNullOrWhiteSpace(empresaNombre))
-        {
-            throw new ExcepcionDominio("El nombre de la empresa es obligatorio.");
-        }
-
-        if (!periodoPractica.CumpleDuracionMinima(duracionMinimaMeses, DateOnly.FromDateTime(ahoraUtc)))
-        {
-            throw new ExcepcionDominio("La practica no acredita la duracion minima configurada (RN-02).");
-        }
-
         var expediente = new Expediente
         {
             Id = ExpedienteId.Nuevo(),
             EstudianteId = estudianteId,
-            EmpresaNombre = empresaNombre,
-            EmpresaRuc = empresaRuc,
-            PeriodoPractica = periodoPractica,
             Estado = EstadoExpediente.Borrador,
             EsReiterativo = false,
             FechaRegistro = ahoraUtc,
@@ -69,158 +59,286 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return expediente;
     }
 
-    public void AdjuntarDocumento(TipoDocumento tipo, string claveArchivo, HuellaArchivo huella, string nombreOriginal, long tamanoBytes, DateTime ahoraUtc)
+    public DocumentoExpediente? AdjuntarDocumento(
+        TipoDocumento tipo, string claveArchivo, HuellaArchivo huella, string nombreOriginal, long tamanoBytes, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Borrador);
+        EstadoActual.EditarArchivos();
 
-        _documentos.RemoveAll(d => d.Tipo == tipo);
+        var reemplazado = _documentos.FirstOrDefault(d => d.Tipo == tipo);
+        if (reemplazado is not null)
+        {
+            _documentos.Remove(reemplazado);
+        }
+
         _documentos.Add(DocumentoExpediente.Crear(tipo, claveArchivo, huella, nombreOriginal, tamanoBytes, ahoraUtc));
+        return reemplazado;
     }
 
     public void RetirarDocumento(DocumentoExpedienteId documentoId)
     {
-        ExigirEstadoActual(EstadoExpediente.Borrador);
+        EstadoActual.EditarArchivos();
         _documentos.RemoveAll(d => d.Id == documentoId);
     }
 
     public bool TieneDocumentosCompletos(IEnumerable<TipoDocumento> requisitosObligatorios) =>
         requisitosObligatorios.All(tipo => _documentos.Any(d => d.Tipo == tipo)) && _versiones.Count > 0;
 
-    public void AdjuntarVersionInforme(string claveArchivo, HuellaArchivo huella, long tamanoBytes, DateTime ahoraUtc)
+    public VersionInforme? AdjuntarVersionInforme(string claveArchivo, HuellaArchivo huella, long tamanoBytes, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Borrador);
-        _versiones.RemoveAll(v => v.Numero == 1);
-        _versiones.Add(VersionInforme.Crear(1, claveArchivo, huella, tamanoBytes, ahoraUtc));
+        EstadoActual.EditarArchivos();
+        var reemplazado = Informe;
+        var numero = reemplazado?.Numero ?? 1;
+        _versiones.Clear();
+        _versiones.Add(VersionInforme.Crear(numero, claveArchivo, huella, tamanoBytes, ahoraUtc));
+        return reemplazado;
     }
 
-    public void Enviar(bool documentosCompletos, UsuarioId usuarioId, DateTime ahoraUtc)
+    // RN-03 (completitud) y D-29 (modifica RN-05: el formato del informe debe estar aprobado; la IA solo sugiere).
+    // formato es null cuando el informe vigente aun no tiene prerrevision.
+    public void Enviar(
+        IEnumerable<TipoDocumento> requisitosObligatorios, ResultadoFormatoInforme? formato, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Borrador);
+        var destino = EstadoActual.Enviar();
 
-        if (!documentosCompletos)
+        if (!TieneDocumentosCompletos(requisitosObligatorios))
         {
-            throw new ExcepcionDominio("El expediente no esta completo (RN-03).");
+            throw new ExcepcionDominio("El expediente no está completo (RN-03).");
+        }
+
+        if (formato is null)
+        {
+            throw new ExcepcionDominio("Antes de enviar, realiza la prerrevisión de tu informe.");
+        }
+
+        if (!formato.FormatoAprobado)
+        {
+            throw new ExcepcionDominio(
+                $"Tu informe aún tiene {formato.PuntosPendientes} punto(s) de formato por levantar. " +
+                "Corrige, vuelve a cargarlo y repite la prerrevisión.");
         }
 
         FechaPresentacion = ahoraUtc;
-        CambiarEstado(EstadoExpediente.Presentado, usuarioId, ahoraUtc);
+        CambiarEstado(destino, usuarioId, ahoraUtc, null, t => new ExpedientePresentadoEvento(t, EstudianteId));
     }
 
     public void DevolverPorIncompleto(string motivo, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Presentado);
+        var destino = EstadoActual.DevolverPorIncompleto();
         ExigirMotivo(motivo);
-        CambiarEstado(EstadoExpediente.Borrador, usuarioId, ahoraUtc, motivo);
+        CambiarEstado(destino, usuarioId, ahoraUtc, motivo, t => new ExpedienteDevueltoPorIncompletoEvento(t, EstudianteId));
     }
 
     public void Recibir(UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Presentado);
-        CambiarEstado(EstadoExpediente.Recibido, usuarioId, ahoraUtc);
+        CambiarEstado(EstadoActual.Recibir(), usuarioId, ahoraUtc, null, t => new ExpedienteRecibidoEvento(t, EstudianteId));
     }
 
     public void Derivar(string? referenciaDocumental, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Recibido);
-        CambiarEstado(EstadoExpediente.Derivado, usuarioId, ahoraUtc, referenciaDocumental);
+        CambiarEstado(
+            EstadoActual.Derivar(), usuarioId, ahoraUtc, referenciaDocumental, t => new ExpedienteDerivadoEvento(t, EstudianteId));
     }
 
-    public void Asignar(UsuarioId docenteId, UsuarioId usuarioId, DateTime ahoraUtc, bool fuePropuesta = false, string? motivo = null)
+    // Aceptar (Secretaria) = verificar completitud (RF-13) y derivar a la comision (RF-14) en un solo paso.
+    // El estado actual da el camino (Presentado: Recibido y Derivado; Recibido: solo Derivado); cada paso queda en
+    // trazabilidad (RN-13).
+    public void Aceptar(UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Derivado);
+        foreach (var destino in EstadoActual.Aceptar())
+        {
+            CambiarEstado(destino, usuarioId, ahoraUtc, null, EventoDeAceptacion);
+        }
+    }
+
+    // Cada paso de Aceptar publica el mismo evento que su operacion individual (Recibir o Derivar).
+    private EventoTransicionExpediente EventoDeAceptacion(TransicionExpediente t) => t.EstadoNuevo switch
+    {
+        EstadoExpediente.Recibido => new ExpedienteRecibidoEvento(t, EstudianteId),
+        _ => new ExpedienteDerivadoEvento(t, EstudianteId),
+    };
+
+    // Informe que el estudiante somete a prerrevision de formato (RF-10 a RF-12, D-29): solo en Borrador.
+    public VersionInforme InformeParaPrerrevision()
+    {
+        EstadoActual.SolicitarPrerrevision();
+        return Informe ?? throw new ExcepcionDominio("Primero carga tu informe (.docx).");
+    }
+
+    // Informe sobre el que el docente pide sugerencias a la IA (cambio #21): solo mientras evalua.
+    public VersionInforme InformeParaEvaluacion()
+    {
+        EstadoActual.SolicitarSugerenciaEvaluacion();
+        return Informe ?? throw new ExcepcionDominio("El expediente no tiene informe.");
+    }
+
+    // Informe que la IA clasifica para sugerir docente (cambio #29): solo mientras el expediente espera asignacion.
+    public VersionInforme InformeParaAsignacion()
+    {
+        if (!EstadoActual.EsperaAsignacion)
+        {
+            throw new ExcepcionDominio("La clasificación del informe solo se usa mientras el expediente espera asignación.");
+        }
+
+        return Informe ?? throw new ExcepcionDominio("El expediente no tiene informe.");
+    }
+
+    // RN-07: solo se asigna a un docente que integra la comision vigente.
+    public void Asignar(UsuarioId docenteId, DocentesComision comision, UsuarioId usuarioId, DateTime ahoraUtc)
+    {
+        var destino = EstadoActual.Asignar();
+        comision.ExigirIntegrante(docenteId, "El docente no integra la comisión vigente (RN-07).");
+        AsignarDocente(
+            docenteId, destino, usuarioId, ahoraUtc, fuePropuesta: false, motivo: null,
+            t => new ExpedienteAsignadoEvento(t, EstudianteId, docenteId));
+    }
+
+    // Solo una asignacion activa a la vez: la nueva reemplaza a la anterior (RF-15, RN-08).
+    private void AsignarDocente(
+        UsuarioId docenteId, EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, bool fuePropuesta, string? motivo,
+        Func<TransicionExpediente, EventoTransicionExpediente> crearEvento)
+    {
+        foreach (var anterior in _asignaciones.Where(a => a.Activa))
+        {
+            anterior.Desactivar();
+        }
+
         _asignaciones.Add(Asignacion.Crear(docenteId, usuarioId, ahoraUtc, fuePropuesta, motivo));
-        CambiarEstado(EstadoExpediente.Asignado, usuarioId, ahoraUtc);
+        CambiarEstado(destino, usuarioId, ahoraUtc, null, crearEvento);
     }
 
-    public void EmitirInformeEvaluacion(IEnumerable<ResultadoPunto> resultados, UsuarioId usuarioId, DateTime ahoraUtc)
+    // El archivo solo va en una evaluacion conforme; en ese caso el docente ya firmo con su codigo (cambio #45).
+    public void EmitirInformeEvaluacion(
+        IEnumerable<ResultadoPunto> resultados, ArchivoInformeDocente? informeDocente, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Asignado);
+        var destino = EstadoActual.EmitirInformeEvaluacion();
 
         if (DocenteAsignadoId != usuarioId)
         {
             throw new ExcepcionDominio("Solo el docente asignado puede emitir el informe de evaluacion.");
         }
 
-        _informesEvaluacion.Add(InformeEvaluacion.Emitir(usuarioId, resultados, ahoraUtc));
-        CambiarEstado(EstadoExpediente.EnVerificacionPresidente, usuarioId, ahoraUtc);
+        _informesEvaluacion.Add(InformeEvaluacion.Emitir(usuarioId, resultados, informeDocente, ahoraUtc));
+        CambiarEstado(destino, usuarioId, ahoraUtc, null, t => new InformeEvaluacionEmitidoEvento(t, EstudianteId));
     }
 
-    public void VerificarInformeEvaluacion(
-        bool conforme, UsuarioId? docenteCofirmanteId, string? motivoNoConforme, UsuarioId usuarioId, DateTime ahoraUtc)
+    // Una evaluacion conforme lleva el informe de aprobacion del docente: al aprobarla, el presidente la firma en nombre
+    // de la comision (su codigo ya se verifico) y quedan las dos firmas de RN-14 (cambio #45).
+    public void VerificarInformeEvaluacion(bool conforme, string? motivoNoConforme, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.EnVerificacionPresidente);
-        var informe = _informesEvaluacion[^1];
-
+        // RN-10: el informe del docente solo produce efecto tras esta verificacion. Cada desenlace es una operacion
+        // distinta del estado, que se consulta antes de modificar nada.
         if (!conforme)
         {
+            var devuelto = EstadoActual.DevolverEvaluacionAlDocente();
             ExigirMotivo(motivoNoConforme ?? string.Empty);
-            informe.MarcarDevuelto(motivoNoConforme!, ahoraUtc);
-            CambiarEstado(EstadoExpediente.Asignado, usuarioId, ahoraUtc, motivoNoConforme);
+            var informeDevuelto = InformeEvaluacionVigente!;
+            informeDevuelto.MarcarDevuelto(motivoNoConforme!, ahoraUtc);
+            CambiarEstado(
+                devuelto, usuarioId, ahoraUtc, motivoNoConforme,
+                t => new EvaluacionDevueltaAlDocenteEvento(t, EstudianteId, informeDevuelto.DocenteId));
             return;
         }
 
-        informe.MarcarAceptado(ahoraUtc);
-
-        if (informe.Resultado == ResultadoEvaluacion.Observado)
+        if (InformeEvaluacionVigente?.Resultado == ResultadoEvaluacion.Observado)
         {
-            CambiarEstado(EstadoExpediente.Observado, usuarioId, ahoraUtc);
+            var observado = EstadoActual.ConfirmarObservaciones();
+            InformeEvaluacionVigente.MarcarAceptado(ahoraUtc);
+            DevolucionPorNotificar = true;
+            CambiarEstado(observado, usuarioId, ahoraUtc, null, t => new ExpedienteObservadoEvento(t, EstudianteId));
             return;
         }
 
-        if (docenteCofirmanteId is null)
-        {
-            throw new ExcepcionDominio("La aprobacion requiere un docente cofirmante de la comision (RN-14).");
-        }
-
-        InformeAprobacion = InformeAprobacion.Emitir(usuarioId, ahoraUtc);
-        InformeAprobacion.FirmarDocente(docenteCofirmanteId.Value, ahoraUtc);
-        CambiarEstado(EstadoExpediente.Aprobado, usuarioId, ahoraUtc);
+        var aprobado = EstadoActual.Aprobar();
+        var evaluacion = InformeEvaluacionVigente!;
+        evaluacion.MarcarAceptado(ahoraUtc);
+        InformeAprobacion = InformeAprobacion.Firmar(evaluacion.DocenteId, evaluacion.FechaEmision, usuarioId, ahoraUtc);
+        CambiarEstado(aprobado, usuarioId, ahoraUtc, null, t => new ExpedienteAprobadoEvento(t, EstudianteId, evaluacion.DocenteId));
     }
 
     public void RegistrarDevolucion(DateTime fechaLimite, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Observado);
+        EstadoActual.GestionarDevolucion();
+        if (!DevolucionPorNotificar)
+        {
+            throw new ExcepcionDominio("La devolución de estas observaciones ya fue notificada al estudiante.");
+        }
+
+        DevolucionPorNotificar = false;
         _devoluciones.Add(Devolucion.Crear(ahoraUtc, fechaLimite, usuarioId));
+        RegistrarEvento(new DevolucionRegistradaEvento(Id, EstudianteId, ahoraUtc, fechaLimite, usuarioId));
     }
 
-    public void MarcarAlertaDevolucionVencidaEnviada()
+    // RN-11: la alerta se registra una sola vez por devolucion.
+    public void MarcarAlertaDevolucionVencidaEnviada(DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Observado);
-        _devoluciones.LastOrDefault()?.MarcarAlertaVencimientoEnviada();
+        EstadoActual.GestionarDevolucion();
+        if (DevolucionVigente is not { AlertaVencimientoEnviada: false } devolucion)
+        {
+            return;
+        }
+
+        devolucion.MarcarAlertaVencimientoEnviada();
+        RegistrarEvento(new PlazoSubsanacionVencidoEvento(Id, EstudianteId, ahoraUtc));
     }
 
-    public void PresentarVersionCorregida(
-        string claveArchivo, HuellaArchivo huella, long tamanoBytes, UsuarioId docenteId, UsuarioId usuarioId, DateTime ahoraUtc, string? motivoReasignacion = null)
+    // Factory de la version corregida + RN-08: el expediente reiterativo vuelve al mismo docente; si ese docente ya no
+    // integra la comision vigente, se exige otro docente que si la integre y se deja el motivo de la reasignacion.
+    public VersionInforme? PresentarVersionCorregida(
+        string claveArchivo, HuellaArchivo huella, long tamanoBytes, DocentesComision comision, UsuarioId? docenteAlternativoId,
+        UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        ExigirEstadoActual(EstadoExpediente.Observado);
+        var destino = EstadoActual.PresentarVersionCorregida();
+        var (docenteId, motivoReasignacion) = DocenteParaVersionCorregida(comision, docenteAlternativoId);
         EsReiterativo = true;
 
-        var numero = _versiones.Count + 1;
+        var reemplazado = Informe;
+        var numero = (reemplazado?.Numero ?? 0) + 1;
+        _versiones.Clear();
         _versiones.Add(VersionInforme.Crear(numero, claveArchivo, huella, tamanoBytes, ahoraUtc));
-        _asignaciones.Add(Asignacion.Crear(docenteId, usuarioId, ahoraUtc, fuePropuesta: motivoReasignacion is null, motivoReasignacion));
-        CambiarEstado(EstadoExpediente.Asignado, usuarioId, ahoraUtc);
+        AsignarDocente(
+            docenteId, destino, usuarioId, ahoraUtc, fuePropuesta: motivoReasignacion is null, motivoReasignacion,
+            t => new VersionCorregidaPresentadaEvento(t, EstudianteId, docenteId, numero));
+        return reemplazado;
     }
 
-    public void EmitirConstancia(string numero, UsuarioId usuarioId, DateTime ahoraUtc)
+    private (UsuarioId Docente, string? Motivo) DocenteParaVersionCorregida(DocentesComision comision, UsuarioId? docenteAlternativoId)
     {
-        ExigirEstadoActual(EstadoExpediente.Aprobado);
+        var docenteAnterior = DocenteAsignadoId
+            ?? throw new ExcepcionDominio("El expediente no tiene un docente asignado.");
 
-        if (InformeAprobacion is null || !InformeAprobacion.EstaCompleto)
+        if (comision.Integra(docenteAnterior))
+        {
+            return (docenteAnterior, null);
+        }
+
+        if (docenteAlternativoId is not { } alternativo)
+        {
+            throw new ExcepcionDominio(
+                "El docente anterior ya no integra la comisión vigente; el presidente debe asignar otro (RN-08).");
+        }
+
+        comision.ExigirIntegrante(alternativo, "El docente alternativo no integra la comisión vigente (RN-07).");
+        return (alternativo, "El docente anterior ya no integra la comisión vigente (RN-08).");
+    }
+
+    // RF-22 (cambio #45): la escuela entrego la constancia firmada a la Secretaria, que avisa al estudiante para que la
+    // recoja; el expediente concluye.
+    public void NotificarRecojoConstancia(UsuarioId usuarioId, DateTime ahoraUtc)
+    {
+        var destino = EstadoActual.NotificarRecojoConstancia();
+
+        if (InformeAprobacion is null)
         {
             throw new ExcepcionDominio("No existe un informe de aprobacion firmado (RN-14).");
         }
 
-        Constancia = Constancia.Emitir(numero, usuarioId, ahoraUtc);
-        CambiarEstado(EstadoExpediente.Concluido, usuarioId, ahoraUtc);
+        Constancia = Constancia.AvisarRecojo(usuarioId, ahoraUtc);
+        CambiarEstado(destino, usuarioId, ahoraUtc, null, t => new RecojoConstanciaNotificadoEvento(t, EstudianteId));
     }
 
-    private void ExigirEstadoActual(EstadoExpediente esperado)
-    {
-        if (Estado != esperado)
-        {
-            throw new TransicionNoPermitidaExcepcion(Estado, esperado);
-        }
-    }
+    // Patron State: el objeto estado correspondiente al estado persistido. Toda operacion le pregunta primero si la
+    // admite y a que estado lleva; no hay comparaciones con el enum fuera de las clases de estado.
+    private IEstadoExpediente EstadoActual => EstadoExpedienteFabrica.Obtener(Estado);
 
     private static void ExigirMotivo(string motivo)
     {
@@ -230,12 +348,14 @@ public class Expediente : RaizAgregado<ExpedienteId>
         }
     }
 
-    private void CambiarEstado(EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, string? motivo = null)
+    // El destino siempre lo decidio el estado actual; aqui se aplica y se publica el evento de dominio especifico del
+    // hecho ocurrido (Observer). Toda transicion publica exactamente un evento, de ahi la trazabilidad (RN-13).
+    private void CambiarEstado(
+        EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, string? motivo,
+        Func<TransicionExpediente, EventoTransicionExpediente> crearEvento)
     {
-        EstadoExpedienteFabrica.Obtener(Estado).ExigirTransicionValida(destino);
-
-        var anterior = Estado;
+        var transicion = new TransicionExpediente(Id, Estado, destino, usuarioId, ahoraUtc, motivo);
         Estado = destino;
-        RegistrarEvento(new CambioEstadoExpedienteEvento(Id, anterior, destino, usuarioId, ahoraUtc, motivo));
+        RegistrarEvento(crearEvento(transicion));
     }
 }

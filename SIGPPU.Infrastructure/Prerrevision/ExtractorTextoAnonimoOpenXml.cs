@@ -27,6 +27,45 @@ public partial class ExtractorTextoAnonimoOpenXml : IExtractorTextoAnonimo
         return Enmascarar(texto.ToString());
     }
 
+    public string ExtraerSeccion(Stream contenidoDocx, IReadOnlyList<string> inicios, IReadOnlyList<string> limites, int maximoCaracteres)
+    {
+        using var documento = WordprocessingDocument.Open(contenidoDocx, false);
+        var cuerpo = documento.MainDocumentPart?.Document.Body
+            ?? throw new InvalidOperationException("El documento .docx no tiene cuerpo.");
+
+        var parrafos = cuerpo.Elements<Paragraph>().ToList();
+        var desde = Math.Max(0, parrafos.FindIndex(EsEncabezadoDeNivelUno));
+        var textos = parrafos.Select(Reglas.TextoParrafo.Normalizar).ToList();
+
+        bool Empieza(int indice, IReadOnlyList<string> palabras) =>
+            palabras.Any(palabra => Reglas.TextoParrafo.EmpiezaCon(textos[indice], palabra));
+
+        var candidatos = Enumerable.Range(desde, parrafos.Count - desde).Where(i => Empieza(i, inicios)).ToList();
+        if (candidatos.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var inicio = candidatos.FirstOrDefault(i => Reglas.TextoParrafo.EsTitulo(parrafos[i]), candidatos[0]);
+        var texto = new StringBuilder();
+        for (var indice = inicio; indice < parrafos.Count; indice++)
+        {
+            if (indice > inicio && Empieza(indice, limites))
+            {
+                break;
+            }
+
+            texto.AppendLine(parrafos[indice].InnerText);
+            if (texto.Length >= maximoCaracteres)
+            {
+                break;
+            }
+        }
+
+        var resultado = Enmascarar(texto.ToString());
+        return resultado.Length <= maximoCaracteres ? resultado : resultado[..maximoCaracteres];
+    }
+
     private static bool EsEncabezadoDeNivelUno(Paragraph parrafo) =>
         parrafo.ParagraphProperties?.ParagraphStyleId?.Val?.Value?.StartsWith("Heading1", StringComparison.OrdinalIgnoreCase) ?? false;
 

@@ -14,8 +14,6 @@ public record RegistrarDevolucionPeticion(int? PlazoDiasHabiles);
 public class RegistrarDevolucionCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaConfiguracion configuracion,
-    IConsultaUsuarios usuarios,
-    IServicioNotificaciones notificaciones,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
@@ -30,12 +28,6 @@ public class RegistrarDevolucionCasoUso(
 
         expediente.RegistrarDevolucion(fechaLimite, usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
-
-        var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
-        await NotificacionesTramite.EnviarSinBloquear(
-            notificaciones, estudiante?.Correo, "SIGPPU: devolucion con observaciones",
-            $"Tu informe fue devuelto con observaciones. Fecha limite referencial para subsanar: {fechaLimite:dd/MM/yyyy}.",
-            cancelacion);
     }
 }
 
@@ -50,51 +42,28 @@ public class PresentarVersionCorregidaCasoUso(
     public async Task EjecutarAsync(
         ExpedienteId expedienteId, Stream contenido, string nombreOriginal, Guid? docenteAlternativoId, CancellationToken cancelacion = default)
     {
-        if (!nombreOriginal.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ExcepcionDominio("El informe debe estar en formato .docx.");
-        }
-
         var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
-        var comision = await configuracion.ObtenerComisionVigenteAsync(cancelacion)
-            ?? throw new ExcepcionDominio("No hay una comision vigente configurada.");
-        var docenteAnterior = expediente.DocenteAsignadoId
-            ?? throw new ExcepcionDominio("El expediente no tiene un docente asignado.");
+        var comision = await ComisionDelTramite.ObtenerAsync(configuracion, cancelacion);
+        UsuarioId? docenteAlternativo = docenteAlternativoId is { } idAlternativo ? new UsuarioId(idAlternativo) : null;
 
-        UsuarioId docenteFinal;
-        string? motivo = null;
-        if (comision.DocentesIds.Contains(docenteAnterior))
-        {
-            docenteFinal = docenteAnterior;
-        }
-        else if (docenteAlternativoId is { } idAlternativo)
-        {
-            docenteFinal = new UsuarioId(idAlternativo);
-            motivo = "El docente anterior ya no integra la comision vigente (RN-08).";
-        }
-        else
-        {
-            throw new ExcepcionDominio(
-                "El docente anterior ya no integra la comision vigente; el presidente debe asignar otro (RN-08).");
-        }
-
-        using var memoria = new MemoryStream();
-        await contenido.CopyToAsync(memoria, cancelacion);
-        var bytes = memoria.ToArray();
+        var bytes = await ArchivoSubido.LeerAsync(contenido, configuracion, cancelacion);
+        FormatoArchivo.ExigirDocx(bytes, nombreOriginal);
         var huella = HuellaArchivo.CalcularDesde(bytes);
 
-        var numero = expediente.Versiones.Count + 1;
-        var clave = $"expedientes/{expediente.Id.Valor}/versiones/{numero}/{Guid.NewGuid():N}.docx";
-        memoria.Position = 0;
+        var clave = $"expedientes/{expediente.Id.Valor}/informe/{Guid.NewGuid():N}.docx";
+        using var memoria = new MemoryStream(bytes);
         await almacen.GuardarAsync(clave, memoria, cancelacion);
 
-        expediente.PresentarVersionCorregida(clave, huella, bytes.LongLength, docenteFinal, usuarioActual.Id, reloj.UtcAhora, motivo);
+        var reemplazado = expediente.PresentarVersionCorregida(
+            clave, huella, bytes.LongLength, comision, docenteAlternativo, usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
+
+        await ArchivosReemplazados.EliminarInformeAsync(almacen, prerrevision, reemplazado, cancelacion);
 
         try
         {
-            var ultimaVersion = expediente.Versiones[^1];
+            var ultimaVersion = expediente.Informe!;
             await prerrevision.PrerrevisarAsync(ultimaVersion.Id, ultimaVersion.ClaveArchivo, cancelacion);
         }
         catch (Exception)

@@ -15,9 +15,8 @@ public class ExpedienteRepositorio(SigppuDbContext contexto) : IExpedienteReposi
             .Include(e => e.Asignaciones)
             .FirstOrDefaultAsync(e => e.Id == id, cancelacion);
 
-    public Task<Expediente?> BuscarActivoDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default) =>
-        contexto.Expedientes
-            .FirstOrDefaultAsync(e => e.EstudianteId == estudianteId && e.Estado != EstadoExpediente.Concluido, cancelacion);
+    public Task<bool> ExisteDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default) =>
+        contexto.Expedientes.AnyAsync(e => e.EstudianteId == estudianteId, cancelacion);
 
     public async Task<IReadOnlyList<Expediente>> ListarDelEstudianteAsync(UsuarioId estudianteId, CancellationToken cancelacion = default) =>
         await contexto.Expedientes.Where(e => e.EstudianteId == estudianteId).ToListAsync(cancelacion);

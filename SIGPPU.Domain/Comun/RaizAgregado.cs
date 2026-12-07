@@ -1,6 +1,14 @@
 namespace SIGPPU.Domain.Comun;
 
-public abstract class RaizAgregado<TId> : EntidadBase<TId> where TId : notnull
+// Contrato no generico para que la unidad de trabajo recoja los eventos de cualquier agregado.
+public interface IPublicaEventosDominio
+{
+    IReadOnlyList<EventoDominio> EventosDominio { get; }
+
+    void LimpiarEventos();
+}
+
+public abstract class RaizAgregado<TId> : EntidadBase<TId>, IPublicaEventosDominio where TId : notnull
 {
     private readonly List<EventoDominio> _eventos = [];
 

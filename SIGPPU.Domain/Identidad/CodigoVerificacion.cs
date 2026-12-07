@@ -24,6 +24,7 @@ public sealed class CodigoVerificacion : EntidadBase<CodigoVerificacionId>
     public int IntentosFallidos { get; private set; }
     public int Generacion { get; private set; }
     public bool Vigente { get; private set; }
+    public DateTime? VerificadoEn { get; private set; }
 
     private CodigoVerificacion()
     {
@@ -51,4 +52,9 @@ public sealed class CodigoVerificacion : EntidadBase<CodigoVerificacionId>
     }
 
     public void Agotar() => Vigente = false;
+
+    public void MarcarVerificado(DateTime ahoraUtc) => VerificadoEn = ahoraUtc;
+
+    public bool PermiteCompletarRegistro(DateTime ahoraUtc, TimeSpan plazo) =>
+        Vigente && VerificadoEn is { } verificado && ahoraUtc <= verificado.Add(plazo);
 }

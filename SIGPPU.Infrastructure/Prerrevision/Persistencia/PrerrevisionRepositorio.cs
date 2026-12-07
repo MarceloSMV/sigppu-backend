@@ -13,6 +13,12 @@ public class PrerrevisionRepositorio(SigppuDbContext contexto) : IPrerrevisionRe
         return prerrevisiones.LastOrDefault(p => p.VersionInformeId == versionId);
     }
 
+    public async Task EliminarPorVersionAsync(VersionInformeId versionId, CancellationToken cancelacion = default)
+    {
+        var prerrevisiones = await contexto.Prerrevisiones.ToListAsync(cancelacion);
+        contexto.Prerrevisiones.RemoveRange(prerrevisiones.Where(p => p.VersionInformeId == versionId));
+    }
+
     public async Task AgregarAsync(Domain.Prerrevision.Prerrevision prerrevision, CancellationToken cancelacion = default) =>
         await contexto.Prerrevisiones.AddAsync(prerrevision, cancelacion);
 
