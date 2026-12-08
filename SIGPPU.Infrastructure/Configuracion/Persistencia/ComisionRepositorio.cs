@@ -11,10 +11,4 @@ public class ComisionRepositorio(SigppuDbContext contexto) : IComisionRepositori
         contexto.Comisiones
             .Include(c => c.Integrantes)
             .FirstOrDefaultAsync(c => c.Vigente, cancelacion);
-
-    public async Task AgregarAsync(Comision comision, CancellationToken cancelacion = default) =>
-        await contexto.Comisiones.AddAsync(comision, cancelacion);
-
-    public Task GuardarCambiosAsync(CancellationToken cancelacion = default) =>
-        contexto.SaveChangesAsync(cancelacion);
 }

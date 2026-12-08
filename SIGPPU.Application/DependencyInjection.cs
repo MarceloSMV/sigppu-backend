@@ -22,10 +22,6 @@ public static class DependencyInjection
         services.AddScoped<ConfirmarAccesoCasoUso>();
         services.AddScoped<DesbloquearCuentaCasoUso>();
         services.AddScoped<SIGPPU.Application.Identidad.Contratos.IConsultaUsuarios, SIGPPU.Application.Identidad.ConsultaUsuariosServicio>();
-
-        services.AddScoped<RegistrarComisionCasoUso>();
-        services.AddScoped<ConfigurarGuiaCasoUso>();
-        services.AddScoped<ConfigurarParametrosCasoUso>();
         services.AddScoped<IConsultaConfiguracion, ConsultaConfiguracionServicio>();
 
         services.AddScoped<ConsultarRequisitosCasoUso>();
