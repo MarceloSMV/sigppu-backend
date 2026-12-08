@@ -108,6 +108,34 @@ public class AsistenteIAFachada(IProveedorIA proveedor) : IAsistenteIA
             SinNulo(Texto("areaNuevaDescripcion")));
     }
 
+    public async Task<string?> ResponderConsultaRequisitosAsync(
+        string informacion, string pregunta, CancellationToken cancelacion = default)
+    {
+        var instrucciones =
+            "Eres el asistente virtual de la Secretaria de la Escuela Profesional de Ingenieria de Sistemas de la UNTELS. " +
+            "Orientas a los estudiantes sobre los requisitos y el tramite para obtener la constancia de practicas " +
+            "preprofesionales. Responde SOLO con la informacion oficial que se te da; no inventes requisitos, montos, " +
+            "plazos ni datos. Si la pregunta no trata de las practicas preprofesionales o del tramite (por ejemplo, cultura " +
+            "general, otros cursos u otros temas), NO la respondas: di solo que unicamente puedes orientar sobre los requisitos " +
+            "y el tramite de practicas preprofesionales. Si trata del tramite pero la informacion oficial no la responde, " +
+            "responde: \"No tengo ese dato; consultalo en la Secretaria de la Escuela.\" Responde en espanol, de forma breve y clara " +
+            "(maximo 5 oraciones o una lista corta), tuteando al estudiante. Responde SOLO con JSON: {\"respuesta\":string}.";
+
+        var respuesta = await proveedor.GenerarJsonAsync(
+            instrucciones, "Informacion oficial:\n" + informacion + "\n\nPregunta del estudiante:\n" + pregunta, cancelacion);
+        if (string.IsNullOrWhiteSpace(respuesta))
+        {
+            return null;
+        }
+
+        using var json = JsonDocument.Parse(respuesta);
+        return json.RootElement.ValueKind == JsonValueKind.Object
+            && json.RootElement.EnumerateObject().FirstOrDefault(p => p.Name.Equals("respuesta", StringComparison.OrdinalIgnoreCase)) is { Value: var v }
+            && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString())
+                ? v.GetString()!.Trim()
+                : null;
+    }
+
     private sealed record RespuestaHallazgos(List<HallazgoIADto>? Hallazgos);
 
     // Los modelos pequenos a veces devuelven el numero como texto ("3") o con otras mayusculas: se lee con tolerancia.

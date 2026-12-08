@@ -57,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<PrerrevisarInformeCasoUso>();
         services.AddScoped<DescargarInformeAnotadoCasoUso>();
         services.AddScoped<SugerirEvaluacionPuntoCasoUso>();
+        services.AddScoped<SIGPPU.Application.Prerrevision.OrientacionRequisitosCasoUso>();
         services.AddScoped<ConsultarEvaluacionesCasoUso>();
         services.AddScoped<BorradorEvaluacionCasosUso>();
         services.AddScoped<InformeConObservacionesCasoUso>();

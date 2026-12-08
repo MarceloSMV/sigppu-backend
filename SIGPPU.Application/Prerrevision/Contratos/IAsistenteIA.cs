@@ -25,4 +25,8 @@ public interface IAsistenteIA
 
     Task<ClasificacionAreaIADto> ClasificarAreaAsync(
         string textoAnonimo, IReadOnlyList<AreaCatalogoDto> areas, CancellationToken cancelacion = default);
+
+    // Asistente de requisitos del login (cambio #58): responde la pregunta solo con la informacion dada (la de la base).
+    Task<string?> ResponderConsultaRequisitosAsync(
+        string informacion, string pregunta, CancellationToken cancelacion = default);
 }
