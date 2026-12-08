@@ -37,7 +37,6 @@ public static class DependencyInjection
         services.AddScoped<EnviarExpedienteCasoUso>();
         services.AddScoped<RecibirExpedienteCasoUso>();
         services.AddScoped<DevolverPorIncompletoCasoUso>();
-        services.AddScoped<DerivarExpedienteCasoUso>();
         services.AddScoped<AceptarExpedienteCasoUso>();
         services.AddScoped<AsignarExpedienteCasoUso>();
         services.AddScoped<ReasignarDocenteCasoUso>();

@@ -950,6 +950,41 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
 
             modelBuilder.Entity("SIGPPU.Domain.Tramite.Expediente", b =>
                 {
+                    b.OwnsOne("SIGPPU.Domain.Tramite.ArchivoMemorandum", "Memorandum", b1 =>
+                        {
+                            b1.Property<Guid>("ExpedienteId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("ClaveArchivo")
+                                .IsRequired()
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)")
+                                .HasColumnName("memorandum_clave");
+
+                            b1.Property<string>("Huella")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("memorandum_huella");
+
+                            b1.Property<string>("NombreOriginal")
+                                .IsRequired()
+                                .HasMaxLength(255)
+                                .HasColumnType("character varying(255)")
+                                .HasColumnName("memorandum_nombre");
+
+                            b1.Property<long>("TamanoBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("memorandum_tamano_bytes");
+
+                            b1.HasKey("ExpedienteId");
+
+                            b1.ToTable("expedientes", "tramite");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExpedienteId");
+                        });
+
                     b.OwnsOne("SIGPPU.Domain.Tramite.Constancia", "Constancia", b1 =>
                         {
                             b1.Property<Guid>("ExpedienteId")
@@ -1295,6 +1330,8 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                     b.Navigation("InformeAprobacion");
 
                     b.Navigation("InformesEvaluacion");
+
+                    b.Navigation("Memorandum");
 
                     b.Navigation("Versiones");
                 });

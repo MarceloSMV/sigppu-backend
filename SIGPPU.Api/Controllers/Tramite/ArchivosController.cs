@@ -22,4 +22,13 @@ public class ArchivosController(VerArchivoExpedienteCasoUso ver) : ControllerBas
         var archivo = await ver.InformeAsync(new ExpedienteId(expedienteId), cancelacion);
         return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
     }
+
+    // Memorandum de derivacion (cambio #59): Secretaria, presidente y docente.
+    [HttpGet("api/expedientes/{expedienteId}/memorandum/archivo")]
+    [Authorize(Roles = "Secretaria,Presidente,Docente")]
+    public async Task<IActionResult> Memorandum(Guid expedienteId, CancellationToken cancelacion)
+    {
+        var archivo = await ver.MemorandumAsync(new ExpedienteId(expedienteId), cancelacion);
+        return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
+    }
 }

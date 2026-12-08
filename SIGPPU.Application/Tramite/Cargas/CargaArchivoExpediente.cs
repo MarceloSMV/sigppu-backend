@@ -72,6 +72,16 @@ internal sealed class CargaInformeWord(IAlmacenArchivos almacen, IConsultaConfig
         $"{Carpeta(expedienteId)}/informe/{NombreUnico(".docx")}";
 }
 
+// Memorandum de derivacion de la Secretaria (cambio #59): solo PDF.
+internal sealed class CargaMemorandum(IAlmacenArchivos almacen, IConsultaConfiguracion configuracion)
+    : CargaArchivoExpediente(almacen, configuracion)
+{
+    protected override void ValidarFormato(byte[] bytes, string nombreOriginal) => FormatoArchivo.ExigirPdf(bytes, nombreOriginal);
+
+    protected override string CrearClave(ExpedienteId expedienteId, string nombreOriginal) =>
+        $"{Carpeta(expedienteId)}/memorandum/{NombreUnico(".pdf")}";
+}
+
 // Informe de aprobacion del docente evaluador (cambio #45): PDF o Word, conserva su extension.
 internal sealed class CargaInformeDocente(IAlmacenArchivos almacen, IConsultaConfiguracion configuracion)
     : CargaArchivoExpediente(almacen, configuracion)

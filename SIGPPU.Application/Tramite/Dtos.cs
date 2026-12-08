@@ -33,4 +33,6 @@ public record ExpedienteDetalleDto(
     string? EstudianteNombre,
     bool DevolucionPorNotificar = false,
     Guid? DocenteEvaluadorId = null,
-    string? DocenteEvaluadorNombre = null);
+    string? DocenteEvaluadorNombre = null,
+    string? MemorandumNombre = null,
+    long? MemorandumTamanoBytes = null);

@@ -32,6 +32,16 @@ public class VerArchivoExpedienteCasoUso(IExpedienteRepositorio expedientes, IAl
             await almacen.AbrirAsync(informe.ClaveArchivo, cancelacion), $"informe-entrega-{informe.Numero}.docx", TipoDocx);
     }
 
+    // Memorandum de derivacion (cambio #59): no existe para el estudiante (404, RN-15).
+    public async Task<ArchivoExpedienteDto> MemorandumAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)
+    {
+        var expediente = await AccesoExpediente.ObtenerVisibleAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        var memorandum = expediente.MemorandumVisiblePara(usuarioActual.Rol)
+            ?? throw new ExcepcionRecursoNoEncontrado("El expediente no tiene memorándum.");
+
+        return new ArchivoExpedienteDto(await almacen.AbrirAsync(memorandum.ClaveArchivo, cancelacion), memorandum.NombreOriginal, TipoPdf);
+    }
+
     // Informe de aprobacion que adjunto el docente en una evaluacion conforme (cambio #45); cada rol solo alcanza las
     // evaluaciones que puede ver.
     public async Task<ArchivoExpedienteDto> InformeDocenteAsync(

@@ -49,6 +49,7 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
         var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
         var docenteVisible = expediente.DocenteEvaluadorVisiblePara(usuarioActual.Rol);
         var docente = docenteVisible is { } docenteId ? await usuarios.ObtenerAsync(docenteId, cancelacion) : null;
+        var memorandum = expediente.MemorandumVisiblePara(usuarioActual.Rol);
         return new ExpedienteDetalleDto(
             expediente.Id.Valor,
             expediente.EstadoVisiblePara(usuarioActual.Rol),
@@ -61,6 +62,8 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
             estudiante?.Nombres,
             expediente.DevolucionPorNotificar,
             usuarioActual.Rol == Rol.Estudiante ? null : docenteVisible?.Valor,
-            docente?.Nombres);
+            docente?.Nombres,
+            memorandum?.NombreOriginal,
+            memorandum?.TamanoBytes);
     }
 }

@@ -33,6 +33,18 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
         builder.Property(e => e.FechaRegistro).HasColumnName("fecha_registro");
         builder.Property(e => e.FechaPresentacion).HasColumnName("fecha_presentacion");
 
+        // Memorandum de derivacion (cambio #59): columnas nulas en la tabla del expediente.
+        builder.OwnsOne(e => e.Memorandum, archivo =>
+        {
+            archivo.Property(a => a.ClaveArchivo).HasColumnName("memorandum_clave").HasMaxLength(300);
+            archivo.Property(a => a.NombreOriginal).HasColumnName("memorandum_nombre").HasMaxLength(255);
+            archivo.Property(a => a.Huella)
+                .HasConversion(h => h.ValorHex, valor => new HuellaArchivo(valor))
+                .HasColumnName("memorandum_huella")
+                .HasMaxLength(64);
+            archivo.Property(a => a.TamanoBytes).HasColumnName("memorandum_tamano_bytes");
+        });
+
         builder.OwnsMany(e => e.Documentos, documentos =>
         {
             documentos.ToTable("documentos_expediente", "tramite");

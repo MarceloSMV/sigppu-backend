@@ -11,7 +11,6 @@ namespace SIGPPU.Api.Controllers.Tramite;
 public class RecepcionController(
     RecibirExpedienteCasoUso recibir,
     DevolverPorIncompletoCasoUso devolver,
-    DerivarExpedienteCasoUso derivar,
     AceptarExpedienteCasoUso aceptar) : ControllerBase
 {
     [HttpPost("recepcion")]
@@ -29,18 +28,15 @@ public class RecepcionController(
         return Ok();
     }
 
-    // Secretaria acepta el expediente completo: queda recepcionado y derivado al presidente de la comision.
+    // Secretaria acepta el expediente completo: queda recepcionado y derivado al presidente de la comision, con el
+    // memorandum de derivacion en PDF (multipart, cambio #59).
     [HttpPost("aceptacion")]
-    public async Task<IActionResult> Aceptar(Guid expedienteId, CancellationToken cancelacion)
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> Aceptar(Guid expedienteId, IFormFile? memorandum, CancellationToken cancelacion)
     {
-        await aceptar.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion);
-        return Ok();
-    }
-
-    [HttpPost("derivaciones")]
-    public async Task<IActionResult> Derivar(Guid expedienteId, DerivarPeticion? peticion, CancellationToken cancelacion)
-    {
-        await derivar.EjecutarAsync(new ExpedienteId(expedienteId), peticion ?? new DerivarPeticion(null), cancelacion);
+        await using var contenido = memorandum?.OpenReadStream();
+        var subido = memorandum is null ? null : new MemorandumSubido(contenido!, memorandum.FileName);
+        await aceptar.EjecutarAsync(new ExpedienteId(expedienteId), subido, cancelacion);
         return Ok();
     }
 }

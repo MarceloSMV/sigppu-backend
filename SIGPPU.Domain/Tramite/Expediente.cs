@@ -24,6 +24,9 @@ public class Expediente : RaizAgregado<ExpedienteId>
     public bool DevolucionPorNotificar { get; private set; }
     public InformeAprobacion? InformeAprobacion { get; private set; }
     public Constancia? Constancia { get; private set; }
+
+    // Cambio #59: memorandum de derivacion que la Secretaria carga al aceptar. Lo ven Secretaria, presidente y docente.
+    public ArchivoMemorandum? Memorandum { get; private set; }
     public IReadOnlyList<DocumentoExpediente> Documentos => _documentos;
     public IReadOnlyList<VersionInforme> Versiones => _versiones;
 
@@ -133,24 +136,22 @@ public class Expediente : RaizAgregado<ExpedienteId>
         CambiarEstado(EstadoActual.Recibir(), usuarioId, ahoraUtc, null, t => new ExpedienteRecibidoEvento(t, EstudianteId));
     }
 
-    public void Derivar(string? referenciaDocumental, UsuarioId usuarioId, DateTime ahoraUtc)
-    {
-        CambiarEstado(
-            EstadoActual.Derivar(), usuarioId, ahoraUtc, referenciaDocumental, t => new ExpedienteDerivadoEvento(t, EstudianteId));
-    }
-
-    // Aceptar (Secretaria) = verificar completitud (RF-13) y derivar a la comision (RF-14) en un solo paso.
+    // Aceptar (Secretaria) = verificar completitud (RF-13) y derivar a la comision (RF-14) en un solo paso, con el
+    // memorandum de derivacion obligatorio (cambio #59). Es la unica forma de llegar a Derivado.
     // El estado actual da el camino (Presentado: Recibido y Derivado; Recibido: solo Derivado); cada paso queda en
     // trazabilidad (RN-13).
-    public void Aceptar(UsuarioId usuarioId, DateTime ahoraUtc)
+    public void Aceptar(ArchivoMemorandum memorandum, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        foreach (var destino in EstadoActual.Aceptar())
+        var destinos = EstadoActual.Aceptar();
+        Memorandum = memorandum ?? throw new ExcepcionDominio("Adjunta el memorándum de derivación en PDF.");
+
+        foreach (var destino in destinos)
         {
             CambiarEstado(destino, usuarioId, ahoraUtc, null, EventoDeAceptacion);
         }
     }
 
-    // Cada paso de Aceptar publica el mismo evento que su operacion individual (Recibir o Derivar).
+    // Cada paso de Aceptar publica el evento de su transicion: recibido o derivado.
     private EventoTransicionExpediente EventoDeAceptacion(TransicionExpediente t) => t.EstadoNuevo switch
     {
         EstadoExpediente.Recibido => new ExpedienteRecibidoEvento(t, EstudianteId),
@@ -382,6 +383,9 @@ public class Expediente : RaizAgregado<ExpedienteId>
     };
 
     public bool PerteneceA(UsuarioId estudianteId) => EstudianteId == estudianteId;
+
+    // Cambio #59: el estudiante no ve el memorandum de derivacion.
+    public ArchivoMemorandum? MemorandumVisiblePara(Rol rol) => rol == Rol.Estudiante ? null : Memorandum;
 
     public bool EsDocenteEvaluador(UsuarioId docenteId) => DocenteAsignadoId == docenteId;
 

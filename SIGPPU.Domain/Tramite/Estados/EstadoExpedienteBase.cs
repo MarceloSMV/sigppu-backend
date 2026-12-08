@@ -17,7 +17,6 @@ public abstract class EstadoExpedienteBase : IEstadoExpediente
 
     public virtual EstadoExpediente Recibir() => NoPermitida("recibir el expediente");
 
-    public virtual EstadoExpediente Derivar() => NoPermitida("derivar el expediente");
 
     public virtual IReadOnlyList<EstadoExpediente> Aceptar() => [NoPermitida("aceptar el expediente")];
 

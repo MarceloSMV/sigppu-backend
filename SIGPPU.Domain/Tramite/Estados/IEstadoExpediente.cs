@@ -19,7 +19,6 @@ public interface IEstadoExpediente
 
     EstadoExpediente Recibir();
 
-    EstadoExpediente Derivar();
 
     IReadOnlyList<EstadoExpediente> Aceptar();
 

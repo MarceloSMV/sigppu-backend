@@ -85,7 +85,7 @@ public class OrientacionRequisitosCasoUso(
         if (parametros is not null)
         {
             frecuentes.Add(new("¿Quién puede iniciar el trámite?",
-                $"Los estudiantes de Ingeniería de Sistemas desde el {parametros.CicloMinimo}.° ciclo y con al menos " +
+                $"Los estudiantes de Ingeniería de Sistemas con ciclo superior al {parametros.CicloMinimo}.° (desde el {parametros.CicloMinimo + 1}.° ciclo) y con al menos " +
                 $"{parametros.CreditosMinimos} créditos aprobados. Primero presentas tu FUTD en la Secretaría de la Escuela; " +
                 "cuando te habilita, recibes un correo y puedes registrarte en el sistema con tu código."));
             frecuentes.Add(new("¿Cuánto deben durar las prácticas?",

@@ -5,7 +5,5 @@ public sealed class EstadoRecibido : EstadoExpedienteBase
 {
     public override EstadoExpediente Nombre => EstadoExpediente.Recibido;
 
-    public override EstadoExpediente Derivar() => EstadoExpediente.Derivado;
-
     public override IReadOnlyList<EstadoExpediente> Aceptar() => [EstadoExpediente.Derivado];
 }
