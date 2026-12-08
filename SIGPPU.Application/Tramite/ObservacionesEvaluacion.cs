@@ -1,3 +1,4 @@
+using SIGPPU.Domain.Comun;
 using SIGPPU.Application.Comun.Excepciones;
 using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Configuracion.Contratos;
@@ -14,7 +15,8 @@ public record ResultadoPuntoEvaluadoDto(
     string PuntoTitulo,
     ResultadoPuntoValor Resultado,
     string? Justificacion,
-    bool AsistidoPorIA);
+    bool AsistidoPorIA,
+    RevisionIAPunto RevisionIA = RevisionIAPunto.Seccion);
 
 // Numero: orden de emision (1 = la primera evaluacion del expediente).
 public record InformeEvaluacionDto(
@@ -27,7 +29,7 @@ public record InformeEvaluacionDto(
     string? MotivoDevolucion,
     DateTime? FechaVerificacion,
     IReadOnlyList<ResultadoPuntoEvaluadoDto> Puntos,
-    // Informe de aprobacion del docente (solo en una evaluacion conforme, cambio #45).
+    // Informe del docente: de aprobacion (cambio #45) o de observaciones (cambio #55).
     string? InformeDocenteNombre = null,
     long? InformeDocenteTamanoBytes = null);
 
@@ -69,7 +71,8 @@ public class ConsultarEvaluacionesCasoUso(
             return [];
         }
 
-        var puntos = (await configuracion.ObtenerPuntosEstructuraVigentesAsync(cancelacion)).ToDictionary(p => p.Id.Valor);
+        // Puntos de todas las versiones de la guia: una evaluacion antigua cita los de la guia con la que se hizo.
+        var puntos = (await configuracion.ObtenerPuntosEstructuraTodasLasGuiasAsync(cancelacion)).ToDictionary(p => p.Id.Valor);
         var docentes = new Dictionary<UsuarioId, string>();
         foreach (var docenteId in visibles.Select(i => i.DocenteId).Distinct())
         {
@@ -96,7 +99,8 @@ public class ConsultarEvaluacionesCasoUso(
                             punto?.Titulo ?? "Punto que ya no está en la guía",
                             r.Resultado,
                             r.Justificacion,
-                            r.AsistidoPorIA);
+                            r.AsistidoPorIA,
+                            punto?.RevisionIA ?? RevisionIAPunto.Seccion);
                     })
                     .OrderBy(r => puntos.GetValueOrDefault(r.PuntoEstructuraId)?.Orden ?? int.MaxValue)
                     .ToList(),
@@ -137,9 +141,15 @@ public class InformeConObservacionesCasoUso(
         var observados = evaluacion.Puntos.Where(p => p.Resultado == ResultadoPuntoValor.Observado).ToList();
         var observaciones = observados
             .Select(p => new ObservacionEnInforme(
-                EncabezadosPunto.De(p.PuntoCodigo, p.PuntoTitulo),
+                EncabezadosPunto.De(p.PuntoCodigo, p.PuntoTitulo, p.RevisionIA),
                 $"{p.PuntoCodigo} - {p.PuntoTitulo}",
-                [$"Observación ({p.PuntoCodigo} - {p.PuntoTitulo}): {p.Justificacion}"]))
+                [$"Observación ({p.PuntoCodigo} - {p.PuntoTitulo}): {p.Justificacion}"],
+                p.RevisionIA switch
+                {
+                    RevisionIAPunto.DocumentoCompleto => UbicacionObservacion.General,
+                    RevisionIAPunto.Caratula => UbicacionObservacion.Caratula,
+                    _ => UbicacionObservacion.Seccion,
+                }))
             .ToList();
         var general = $"Evaluación {evaluacion.Numero} de la comisión ({evaluacion.FechaEmision:dd/MM/yyyy}): " +
             (observados.Count == 0 ? "sin observaciones." : $"{observados.Count} punto(s) observado(s), comentados en cada sección.");

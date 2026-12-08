@@ -4,12 +4,12 @@ using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Identidad.Puertos;
 using SIGPPU.Domain.Identidad;
 
+using SIGPPU.Application.Identidad.Cuentas;
+
 namespace SIGPPU.Application.Identidad;
 
 public class SolicitarRecuperacionCasoUso(
-    IPracticanteRepositorio practicantes,
-    IDocenteRepositorio docentes,
-    ISecretariaRepositorio secretarias,
+    CadenaCuentas cuentas,
     ITokenRecuperacionRepositorio tokens,
     IHashContrasenas hashContrasenas,
     IRelojSistema reloj,
@@ -21,24 +21,10 @@ public class SolicitarRecuperacionCasoUso(
     // compartir correo y el codigo es unico (cambio #37). La respuesta es la misma exista o no, para no revelar codigos.
     public async Task EjecutarAsync(SolicitarRecuperacionPeticion peticion, CancellationToken cancelacion = default)
     {
-        var estudiante = await practicantes.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
-        if (estudiante is not null && estudiante.EstadoCuenta == EstadoCuenta.Activa)
+        // Solo cuentas que pueden iniciar sesion (el practicante, con su registro completo).
+        if (await cuentas.BuscarPorCodigoAsync(peticion.Codigo, cancelacion) is { Cuenta.PuedeIniciarSesion: true } encontrada)
         {
-            await GenerarYEnviarAsync(estudiante.Id, estudiante.Correo.Valor, cancelacion);
-            return;
-        }
-
-        var docente = await docentes.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
-        if (docente is not null && docente.Activo)
-        {
-            await GenerarYEnviarAsync(docente.Id, docente.Correo.Valor, cancelacion);
-            return;
-        }
-
-        var secretaria = await secretarias.BuscarPorCodigoAsync(peticion.Codigo, cancelacion);
-        if (secretaria is not null && secretaria.Activo)
-        {
-            await GenerarYEnviarAsync(secretaria.Id, secretaria.Correo.Valor, cancelacion);
+            await GenerarYEnviarAsync(encontrada.Cuenta.Id, encontrada.Cuenta.Correo.Valor, cancelacion);
         }
     }
 

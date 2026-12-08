@@ -7,8 +7,9 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// Firma del informe de aprobacion con un codigo de 6 digitos enviado al correo (cambio #45): firman el docente
-// evaluador (al emitir su evaluacion conforme con su informe) y el presidente (al aprobarla en nombre de la comision).
+// Firma del informe del docente con un codigo de 6 digitos enviado al correo: de aprobacion (cambio #45) o de
+// observaciones (cambio #55). Firman el docente evaluador (al emitir su evaluacion con su informe) y el presidente
+// (al aceptarla en nombre de la comision).
 // El codigo lo genera, envia y verifica Identidad (contrato IFirmaConCodigo); aqui solo se decide si toca firmar.
 public class SolicitarCodigoFirmaCasoUso(
     IExpedienteRepositorio expedientes,
@@ -21,12 +22,12 @@ public class SolicitarCodigoFirmaCasoUso(
         var expediente = await AccesoExpediente.ObtenerVisibleAsync(expedientes, usuarioActual, expedienteId, cancelacion);
         var accion = usuarioActual.Rol switch
         {
-            Rol.Docente when expediente.DocenteAsignadoId == usuarioActual.Id && expediente.Estado == EstadoExpediente.Asignado =>
-                "firmar tu informe de aprobación",
+            Rol.Docente when expediente.EsDocenteEvaluador(usuarioActual.Id) && expediente.Estado == EstadoExpediente.Asignado =>
+                "firmar tu informe de evaluación",
             Rol.Presidente when expediente.Estado == EstadoExpediente.EnVerificacionPresidente
-                && expediente.InformeEvaluacionVigente?.Resultado == ResultadoEvaluacion.Conforme =>
-                "firmar, en nombre de la comisión, el informe de aprobación",
-            _ => throw new ExcepcionDominio("En este momento no hay un informe de aprobación que puedas firmar."),
+                && expediente.InformeEvaluacionVigente is { } vigente =>
+                $"firmar, en nombre de la comisión, el {InformeEvaluacion.NombreInformeDocente(vigente.Resultado)}",
+            _ => throw new ExcepcionDominio("En este momento no hay un informe que puedas firmar."),
         };
 
         var estudiante = await EstudianteDelExpediente.DescribirAsync(usuarios, expediente, cancelacion);

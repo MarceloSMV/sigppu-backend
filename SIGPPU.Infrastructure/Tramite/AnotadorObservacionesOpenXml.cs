@@ -26,14 +26,22 @@ public class AnotadorObservacionesOpenXml : IAnotadorObservaciones
             var cuerpo = principal.Document.Body ?? throw new InvalidOperationException("El documento .docx no tiene cuerpo.");
 
             var parrafos = cuerpo.Elements<Paragraph>().ToList();
-            var inicio = Math.Max(0, parrafos.FindIndex(p => Estilo(p).StartsWith("Heading1", StringComparison.OrdinalIgnoreCase)));
+            var inicio = Math.Max(0, EstilosWord.InicioDespuesDeCaratula(parrafos));
             var candidatos = parrafos.Skip(inicio).ToList();
             var general = candidatos.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.InnerText)) ?? cuerpo.AppendChild(new Paragraph());
+
+            // La caratula es lo que esta antes del primer titulo de nivel 1: su primer parrafo con texto.
+            var caratula = parrafos.Take(inicio).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.InnerText)) ?? general;
 
             var notas = new List<(Paragraph Parrafo, List<string> Lineas)> { (general, [encabezadoGeneral]) };
             foreach (var observacion in observaciones)
             {
-                var destino = Buscar(candidatos, observacion.Encabezados);
+                var destino = observacion.Ubicacion switch
+                {
+                    UbicacionObservacion.General => general,
+                    UbicacionObservacion.Caratula => caratula,
+                    _ => Buscar(candidatos, observacion.Encabezados),
+                };
                 var lineas = destino is null
                     ? [$"(No se encontró en el informe la sección \"{observacion.Punto}\".)", .. observacion.Lineas]
                     : observacion.Lineas.ToList();
@@ -67,18 +75,20 @@ public class AnotadorObservacionesOpenXml : IAnotadorObservaciones
     private static Paragraph? Buscar(IReadOnlyList<Paragraph> parrafos, IReadOnlyList<string> encabezados)
     {
         var buscados = encabezados.Select(Normalizar).Where(e => e.Length > 0).ToList();
+        // Se compara con y sin la numeracion del titulo: "2.1" coincide con "2.1 Descripcion..." y "Alcance y
+        // limitaciones" con "1.2. Alcance y limitaciones" (cambio #56).
+        static bool Empieza(string texto, string buscado) => texto.StartsWith(buscado, StringComparison.Ordinal)
+            && (texto.Length == buscado.Length || !char.IsLetterOrDigit(texto[buscado.Length]));
         bool Coincide(Paragraph parrafo)
         {
             var texto = Normalizar(parrafo.InnerText);
-            return buscados.Any(b => texto.StartsWith(b, StringComparison.Ordinal)
-                && (texto.Length == b.Length || !char.IsLetterOrDigit(texto[b.Length])));
+            var sinNumeracion = Prerrevision.Reglas.TextoParrafo.SinNumeracion(texto);
+            return buscados.Any(b => Empieza(texto, b) || Empieza(sinNumeracion, b));
         }
 
-        return parrafos.FirstOrDefault(p => Estilo(p).StartsWith("Heading", StringComparison.OrdinalIgnoreCase) && Coincide(p))
+        return parrafos.FirstOrDefault(p => EstilosWord.EsTitulo(p) && Coincide(p))
             ?? parrafos.FirstOrDefault(Coincide);
     }
-
-    private static string Estilo(Paragraph parrafo) => parrafo.ParagraphProperties?.ParagraphStyleId?.Val?.Value ?? string.Empty;
 
     private static string Normalizar(string texto)
     {

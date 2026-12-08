@@ -43,7 +43,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
 
     // Fabrica. Solo se invoca desde RegistroExpedienteServicio, que verifica RN-04 (un expediente en tramite).
     // Cambio #30: el expediente ya no pide empresa ni RUC (constan en los documentos); se identifica por el estudiante.
-    // RN-02 (duracion minima: meses u horas) la verifica Secretaria con la constancia de trabajo al recepcionar (D-27).
+    // RN-02 (duracion minima: meses u horas) la verifica Secretaria con la constancia de trabajo legalizada al recepcionar (D-27).
     internal static Expediente Registrar(UsuarioId estudianteId, DateTime ahoraUtc)
     {
         var expediente = new Expediente
@@ -243,7 +243,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
     {
         var destino = EstadoActual.EmitirInformeEvaluacion();
 
-        if (DocenteAsignadoId != usuarioId)
+        if (!EsDocenteEvaluador(usuarioId))
         {
             throw new ExcepcionDominio("Solo el docente asignado puede emitir el informe de evaluacion.");
         }
@@ -371,6 +371,38 @@ public class Expediente : RaizAgregado<ExpedienteId>
 
     // Patron State: el objeto estado correspondiente al estado persistido. Toda operacion le pregunta primero si la
     // admite y a que estado lleva; no hay comparaciones con el enum fuera de las clases de estado.
+    // RN-15: el estudiante ve solo su expediente; Secretaria y presidente, todos los de la escuela; el docente, los que
+    // tiene o tuvo asignados. Para cualquier otro el expediente "no existe" (404).
+    public bool EsVisiblePara(UsuarioId usuarioId, Rol rol) => rol switch
+    {
+        Rol.Estudiante => PerteneceA(usuarioId),
+        Rol.Secretaria or Rol.Presidente => true,
+        Rol.Docente => EsDocenteEvaluador(usuarioId) || _asignaciones.Any(a => a.DocenteId == usuarioId),
+        _ => false,
+    };
+
+    public bool PerteneceA(UsuarioId estudianteId) => EstudianteId == estudianteId;
+
+    public bool EsDocenteEvaluador(UsuarioId docenteId) => DocenteAsignadoId == docenteId;
+
+    // Cambio #47: mientras la Secretaria no notifica la devolucion, el estudiante no conoce el resultado de la comision:
+    // sigue viendo su expediente en verificacion, sin el estado Observado ni su registro en el historial.
+    public bool ResultadoOcultoPara(Rol rol) =>
+        rol == Rol.Estudiante && Estado == EstadoExpediente.Observado && DevolucionPorNotificar;
+
+    public EstadoExpediente EstadoVisiblePara(Rol rol) =>
+        ResultadoOcultoPara(rol) ? EstadoExpediente.EnVerificacionPresidente : Estado;
+
+    // Cambio #49: la Secretaria y el presidente siempre ven al docente evaluador (el presidente lo necesita para
+    // reasignar). El estudiante lo ve solo mientras corrige tras la notificacion de la devolucion: es a quien volvera su
+    // version corregida. El docente no lo necesita (es el mismo).
+    public UsuarioId? DocenteEvaluadorVisiblePara(Rol rol) => rol switch
+    {
+        Rol.Secretaria or Rol.Presidente => DocenteAsignadoId,
+        Rol.Estudiante when Estado == EstadoExpediente.Observado && !DevolucionPorNotificar => DocenteAsignadoId,
+        _ => null,
+    };
+
     private IEstadoExpediente EstadoActual => EstadoExpedienteFabrica.Obtener(Estado);
 
     private static void ExigirMotivo(string motivo)

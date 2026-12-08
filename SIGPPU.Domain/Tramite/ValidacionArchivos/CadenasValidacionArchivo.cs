@@ -4,7 +4,7 @@ namespace SIGPPU.Domain.Tramite.ValidacionArchivos;
 // asi que cada cadena se construye una vez y se reutiliza.
 public static class CadenasValidacionArchivo
 {
-    // Documentos del expediente (carta, constancia, comprobante): PDF, pueden ser escaneos.
+    // Documentos del expediente (solicitud, constancia, DNI, voucher): PDF, pueden ser escaneos.
     public static EslabonValidacionArchivo Pdf { get; } = Armar(
         new ArchivoNoVacio(),
         new ExtensionEsperada(".pdf", "Los documentos del expediente deben estar en formato PDF."),

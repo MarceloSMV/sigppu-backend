@@ -116,7 +116,7 @@ public class PanelMonitoreoCasoUso(
         var carga = new List<CargaDocentePanelDto>();
         foreach (var docente in docentes)
         {
-            var enEvaluacion = todos.Count(e => e.DocenteAsignadoId == docente && EnEvaluacionDocente.Contains(e.Estado));
+            var enEvaluacion = todos.Count(e => e.EsDocenteEvaluador(docente) && EnEvaluacionDocente.Contains(e.Estado));
             var evaluados = todos.Count(e =>
                 e.InformeAprobacion?.DocenteEvaluadorId == docente
                 && e.Estado is EstadoExpediente.Aprobado or EstadoExpediente.Concluido);

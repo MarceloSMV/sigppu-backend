@@ -3,13 +3,13 @@ using SIGPPU.Application.Identidad.Puertos;
 using SIGPPU.Domain.Comun;
 using SIGPPU.Domain.Identidad;
 
+using SIGPPU.Application.Identidad.Cuentas;
+
 namespace SIGPPU.Application.Identidad;
 
 public class ConfirmarRecuperacionCasoUso(
     ITokenRecuperacionRepositorio tokens,
-    IPracticanteRepositorio practicantes,
-    IDocenteRepositorio docentes,
-    ISecretariaRepositorio secretarias,
+    CadenaCuentas cuentas,
     IHashContrasenas hashContrasenas,
     IRelojSistema reloj)
 {
@@ -34,26 +34,9 @@ public class ConfirmarRecuperacionCasoUso(
 
         var nuevoHash = hashContrasenas.Hash(peticion.NuevaContrasena);
 
-        var estudiante = await practicantes.BuscarPorIdAsync(token.UsuarioId, cancelacion);
-        if (estudiante is not null)
-        {
-            estudiante.CambiarContrasena(nuevoHash);
-            await practicantes.GuardarCambiosAsync(cancelacion);
-            return;
-        }
-
-        var docente = await docentes.BuscarPorIdAsync(token.UsuarioId, cancelacion);
-        if (docente is not null)
-        {
-            docente.CambiarContrasena(nuevoHash);
-            await docentes.GuardarCambiosAsync(cancelacion);
-            return;
-        }
-
-        var secretaria = await secretarias.BuscarPorIdAsync(token.UsuarioId, cancelacion)
+        var encontrada = await cuentas.BuscarPorIdAsync(token.UsuarioId, cancelacion)
             ?? throw new ExcepcionDominio("El usuario no existe.");
-
-        secretaria.CambiarContrasena(nuevoHash);
-        await secretarias.GuardarCambiosAsync(cancelacion);
+        encontrada.Cuenta.CambiarContrasena(nuevoHash);
+        await encontrada.GuardarCambiosAsync(cancelacion);
     }
 }

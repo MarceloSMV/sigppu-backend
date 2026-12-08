@@ -14,7 +14,7 @@ public class PrerrevisarInformeCasoUso(IExpedienteRepositorio expedientes, IServ
 {
     public async Task<PrerrevisionResumenDto> EjecutarAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)
     {
-        var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        var expediente = await AccesoExpediente.ObtenerDelEstudianteAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
         var informe = expediente.InformeParaPrerrevision();
         return await prerrevision.PrerrevisarAsync(informe.Id, informe.ClaveArchivo, cancelacion);

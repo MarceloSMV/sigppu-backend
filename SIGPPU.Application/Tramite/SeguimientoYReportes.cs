@@ -27,7 +27,7 @@ public class ConsultarHistorialCasoUso(IExpedienteRepositorio expedientes, IRegi
             registros = registros.Where(r => r.Accion != TrazabilidadObservador.AccionReasignacion).ToList();
         }
 
-        if (ResultadoAunNoNotificado.OcultarAlEstudiante(expediente, usuarioActual.Rol))
+        if (expediente.ResultadoOcultoPara(usuarioActual.Rol))
         {
             // Se quita la confirmacion de las observaciones, que es el ultimo paso que llevo a Observado.
             var confirmacion = registros.LastOrDefault(r => r.EstadoNuevo == EstadoExpediente.Observado.ToString());

@@ -11,6 +11,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
+        services.AddScoped<SIGPPU.Application.Identidad.Cuentas.CadenaCuentas>();
         services.AddScoped<IniciarSesionCasoUso>();
         services.AddScoped<SolicitarRecuperacionCasoUso>();
         services.AddScoped<ConfirmarRecuperacionCasoUso>();

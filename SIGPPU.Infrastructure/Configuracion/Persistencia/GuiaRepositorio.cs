@@ -13,6 +13,9 @@ public class GuiaRepositorio(SigppuDbContext contexto) : IGuiaRepositorio
             .Include(g => g.Reglas)
             .FirstOrDefaultAsync(g => g.Vigente, cancelacion);
 
+    public async Task<IReadOnlyList<GuiaInforme>> ListarAsync(CancellationToken cancelacion = default) =>
+        await contexto.GuiasInforme.Include(g => g.Puntos).AsNoTracking().ToListAsync(cancelacion);
+
     public async Task AgregarAsync(GuiaInforme guia, CancellationToken cancelacion = default) =>
         await contexto.GuiasInforme.AddAsync(guia, cancelacion);
 

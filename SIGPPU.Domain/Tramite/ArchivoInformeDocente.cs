@@ -2,8 +2,8 @@ using SIGPPU.Domain.Comun;
 
 namespace SIGPPU.Domain.Tramite;
 
-// Informe propio del docente evaluador (PDF o Word) que acompana una evaluacion conforme: es el informe de aprobacion
-// que firma junto con el presidente (cambio #45). En la base solo se guarda la clave del almacen, nombre, tamano y huella.
+// Informe propio del docente evaluador (PDF o Word) que acompana cada evaluacion: de aprobacion (cambio #45) o de
+// observaciones (cambio #55); lo firman el docente y el presidente. En la base solo se guarda la clave del almacen, nombre, tamano y huella.
 public sealed class ArchivoInformeDocente
 {
     public string ClaveArchivo { get; private set; } = string.Empty;

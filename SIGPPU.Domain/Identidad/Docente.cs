@@ -2,10 +2,9 @@ using SIGPPU.Domain.Comun;
 
 namespace SIGPPU.Domain.Identidad;
 
-public sealed class Docente : RaizAgregado<UsuarioId>
+public sealed class Docente : CuentaUsuario
 {
     public string CodigoDocente { get; private set; } = string.Empty;
-    public Correo Correo { get; private set; } = null!;
     public string HashContrasena { get; private set; } = string.Empty;
     public string Nombres { get; private set; } = string.Empty;
     public string ApellidoPaterno { get; private set; } = string.Empty;
@@ -49,13 +48,11 @@ public sealed class Docente : RaizAgregado<UsuarioId>
         };
     }
 
-    public void CambiarContrasena(string nuevoHash)
-    {
-        if (string.IsNullOrWhiteSpace(nuevoHash))
-        {
-            throw new ExcepcionDominio("La contrasena es obligatoria.");
-        }
+    public override string CodigoAcceso => CodigoDocente;
 
-        HashContrasena = nuevoHash;
-    }
+    public override bool PuedeIniciarSesion => Activo;
+
+    protected override string? HashContrasenaVigente => HashContrasena;
+
+    protected override void AsignarHashContrasena(string hash) => HashContrasena = hash;
 }

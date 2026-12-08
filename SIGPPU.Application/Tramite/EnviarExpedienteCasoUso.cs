@@ -16,7 +16,7 @@ public class EnviarExpedienteCasoUso(
 {
     public async Task EjecutarAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)
     {
-        var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        var expediente = await AccesoExpediente.ObtenerDelEstudianteAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
         var parametros = await configuracion.ObtenerParametrosAsync(cancelacion)
             ?? throw new ExcepcionDominio("No hay parametros configurados.");

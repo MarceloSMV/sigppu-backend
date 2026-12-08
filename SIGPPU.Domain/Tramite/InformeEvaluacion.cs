@@ -74,7 +74,8 @@ public sealed class InformeEvaluacion : EntidadBase<InformeEvaluacionId>
     public EstadoVerificacion EstadoVerificacion { get; private set; }
     public string? MotivoDevolucion { get; private set; }
     public DateTime? FechaVerificacion { get; private set; }
-    // Solo en una evaluacion conforme: el informe de aprobacion del docente, firmado con su codigo (cambio #45).
+    // Informe del docente firmado con su codigo: de aprobacion (cambio #45) o de observaciones (cambio #55). Es null solo
+    // en evaluaciones con observaciones emitidas antes del cambio #55.
     public ArchivoInformeDocente? InformeDocente { get; private set; }
     public IReadOnlyList<ResultadoPunto> Resultados => _resultados;
 
@@ -82,30 +83,39 @@ public sealed class InformeEvaluacion : EntidadBase<InformeEvaluacionId>
     {
     }
 
-    // Si algun punto esta observado, el informe vuelve al estudiante y no lleva archivo. Si todos estan correctos, el
-    // docente adjunta su informe de aprobacion (cambio #45).
-    public static InformeEvaluacion Emitir(
-        UsuarioId docenteId, IEnumerable<ResultadoPunto> resultados, ArchivoInformeDocente? informeDocente, DateTime fecha)
+    // Conforme solo si todos los puntos estan correctos; un solo punto observado devuelve el informe al estudiante.
+    public static ResultadoEvaluacion Calificar(IReadOnlyCollection<ResultadoPunto> resultados)
     {
-        var lista = resultados.ToList();
-        if (lista.Count == 0)
+        if (resultados.Count == 0)
         {
             throw new ExcepcionDominio("El informe de evaluacion debe calificar al menos un punto.");
         }
 
-        var resultado = lista.Any(r => r.Resultado == ResultadoPuntoValor.Observado)
+        return resultados.Any(r => r.Resultado == ResultadoPuntoValor.Observado)
             ? ResultadoEvaluacion.Observado
             : ResultadoEvaluacion.Conforme;
+    }
 
-        if (resultado == ResultadoEvaluacion.Conforme && informeDocente is null)
+    // Toda evaluacion lleva el informe del docente (cambio #55): de aprobacion si todos los puntos estan correctos
+    // (cambio #45) o de observaciones si alguno esta observado. Cada ronda conserva el suyo.
+    public static void ExigirInformeDocente(ResultadoEvaluacion resultado, bool tieneInformeDocente)
+    {
+        if (!tieneInformeDocente)
         {
-            throw new ExcepcionDominio("Todos los puntos están correctos: adjunta tu informe de aprobación (PDF o Word).");
+            throw new ExcepcionDominio($"Adjunta tu {NombreInformeDocente(resultado)} (PDF o Word).");
         }
+    }
 
-        if (resultado == ResultadoEvaluacion.Observado && informeDocente is not null)
-        {
-            throw new ExcepcionDominio("El informe de aprobación solo se adjunta cuando todos los puntos están correctos.");
-        }
+    public static string NombreInformeDocente(ResultadoEvaluacion resultado) =>
+        resultado == ResultadoEvaluacion.Conforme ? "informe de aprobación" : "informe de observaciones";
+
+    // El docente firma su informe (aprobacion u observaciones) al emitir; el presidente lo firma al aceptarlo.
+    public static InformeEvaluacion Emitir(
+        UsuarioId docenteId, IEnumerable<ResultadoPunto> resultados, ArchivoInformeDocente? informeDocente, DateTime fecha)
+    {
+        var lista = resultados.ToList();
+        var resultado = Calificar(lista);
+        ExigirInformeDocente(resultado, informeDocente is not null);
 
         var informe = new InformeEvaluacion
         {

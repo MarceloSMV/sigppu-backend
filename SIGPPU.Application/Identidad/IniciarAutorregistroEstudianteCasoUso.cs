@@ -16,7 +16,6 @@ public class IniciarAutorregistroEstudianteCasoUso(
     IRelojSistema reloj,
     IServicioNotificaciones notificaciones)
 {
-    private static readonly TimeSpan VigenciaCodigo = TimeSpan.FromMinutes(5);
 
     // Cambio #46: solo se registra quien la Secretaria de la Escuela habilito (tras recibir su FUTD). El padron de la
     // universidad no se modifica; se vuelve a consultar para confirmar que sigue activo y tomar su correo vigente.
@@ -56,15 +55,14 @@ public class IniciarAutorregistroEstudianteCasoUso(
                 throw new ExcepcionDominio("Tu cuenta está bloqueada. Revisa tu correo o comunícate con la Secretaría de la Escuela.");
         }
 
-        if (estudiante.GeneracionActual() >= VerificarCodigoCasoUso.LimiteGeneraciones)
+        // RN-19: el agregado decide si se genera otro codigo o si la cuenta se bloquea por llegar al limite.
+        var codigoPlano = CodigosAleatorios.SeisDigitos();
+        if (estudiante.SolicitarNuevoCodigo(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora) is null)
         {
-            estudiante.Bloquear();
             await practicantes.GuardarCambiosAsync(cancelacion);
             throw new ExcepcionDominio("Se alcanzó el límite de códigos de verificación y la cuenta fue bloqueada. Comunícate con la Secretaría de la Escuela.");
         }
 
-        var codigoPlano = GenerarCodigoDeSeisDigitos();
-        estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora, VigenciaCodigo);
         await practicantes.GuardarCambiosAsync(cancelacion);
 
         await EnviarCodigoAsync(estudiante, codigoPlano, cancelacion);
@@ -76,7 +74,7 @@ public class IniciarAutorregistroEstudianteCasoUso(
         {
             await notificaciones.EnviarAsync(
                 estudiante.Correo.Valor,
-                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)PoliticaCodigoVerificacion.Vigencia.TotalMinutes,
                     "Estás creando tu cuenta en SIGPPU para el trámite de prácticas preprofesionales."),
                 cancelacion);
         }
@@ -86,6 +84,4 @@ public class IniciarAutorregistroEstudianteCasoUso(
                 "No se pudo enviar el correo con el codigo de verificacion. Intenta de nuevo en unos minutos.", ex);
         }
     }
-
-    internal static string GenerarCodigoDeSeisDigitos() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
 }

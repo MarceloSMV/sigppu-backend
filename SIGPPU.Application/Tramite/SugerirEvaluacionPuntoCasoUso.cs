@@ -21,28 +21,51 @@ public class SugerirEvaluacionPuntoCasoUso(
     IUsuarioActual usuarioActual)
 {
     private const int MaximoCaracteres = 6000;
+    private const int MaximoCaracteresDocumento = 12000;
 
     public async Task<SugerenciaPuntoDto> EjecutarAsync(ExpedienteId expedienteId, Guid puntoEstructuraId, CancellationToken cancelacion = default)
     {
-        var expediente = await expedientes.BuscarPorIdAsync(expedienteId, cancelacion);
-        if (expediente is null || expediente.DocenteAsignadoId != usuarioActual.Id)
-        {
-            throw new ExcepcionRecursoNoEncontrado("El expediente no existe.");
-        }
+        var expediente = await AccesoExpediente.ObtenerDelDocenteEvaluadorAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
         var informe = expediente.InformeParaEvaluacion();
         var puntos = await configuracion.ObtenerPuntosEstructuraVigentesAsync(cancelacion);
         var punto = puntos.FirstOrDefault(p => p.Id.Valor == puntoEstructuraId)
             ?? throw new ExcepcionRecursoNoEncontrado("El punto de la guia no existe.");
 
-        var limites = puntos
-            .Where(p => p.Id != punto.Id && !p.Codigo.StartsWith(punto.Codigo + ".", StringComparison.Ordinal))
-            .SelectMany(Encabezados)
-            .ToList();
+        // Cambio #56: cada punto dice como lo revisa la IA. La caratula tiene datos personales y nunca va a la IA (RN-16);
+        // el punto General lee el informe completo anonimizado; el resto, solo su seccion.
+        string texto;
+        string puntoGuia;
+        switch (punto.RevisionIA)
+        {
+            case RevisionIAPunto.Caratula:
+                throw new ExcepcionDominio(
+                    "La carátula tiene datos personales y no se envía a la IA (RN-16): evalúa este punto directamente.");
 
-        var seccion = await prerrevision.ExtraerSeccionAsync(informe.ClaveArchivo, Encabezados(punto), limites, MaximoCaracteres, cancelacion);
+            case RevisionIAPunto.DocumentoCompleto:
+                texto = await prerrevision.ExtraerTextoCompletoAsync(informe.ClaveArchivo, MaximoCaracteresDocumento, cancelacion);
+                puntoGuia = $"{punto.Titulo}: aspectos generales del informe completo (redaccion, ortografia, coherencia " +
+                    "entre secciones y presentacion)";
+                break;
 
-        if (string.IsNullOrWhiteSpace(seccion))
+            default:
+                var limites = puntos
+                    .Where(p => p.Id != punto.Id && !p.Codigo.StartsWith(punto.Codigo + ".", StringComparison.Ordinal))
+                    .SelectMany(Encabezados)
+                    .ToList();
+                texto = await prerrevision.ExtraerSeccionAsync(informe.ClaveArchivo, Encabezados(punto), limites, MaximoCaracteres, cancelacion);
+                puntoGuia = $"{punto.Codigo} - {punto.Titulo}";
+                break;
+        }
+
+        if (string.IsNullOrWhiteSpace(texto) && punto.RevisionIA == RevisionIAPunto.DocumentoCompleto)
+        {
+            // Sin titulos de nivel 1 no se puede separar la caratula: no se envia nada a la IA (RN-16, cambio #57).
+            throw new ExcepcionDominio(
+                "No se encontró dónde termina la carátula (el informe no tiene títulos de nivel 1): por RN-16 no se envía a la IA. Evalúa este punto directamente.");
+        }
+
+        if (string.IsNullOrWhiteSpace(texto))
         {
             return new SugerenciaPuntoDto(
                 "Observado", $"No se encontro en el informe la seccion \"{punto.Titulo}\".", SeccionEncontrada: false);
@@ -50,7 +73,7 @@ public class SugerirEvaluacionPuntoCasoUso(
 
         try
         {
-            var sugerencia = await asistenteIA.SugerirEvaluacionPuntoAsync($"{punto.Codigo} - {punto.Titulo}", seccion, cancelacion);
+            var sugerencia = await asistenteIA.SugerirEvaluacionPuntoAsync(puntoGuia, texto, cancelacion);
             return new SugerenciaPuntoDto(sugerencia.Resultado, sugerencia.Justificacion, SeccionEncontrada: true);
         }
         catch (Exception excepcion) when (excepcion is not OperationCanceledException || !cancelacion.IsCancellationRequested)

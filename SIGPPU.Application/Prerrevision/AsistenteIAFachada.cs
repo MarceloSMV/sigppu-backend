@@ -8,16 +8,24 @@ public class AsistenteIAFachada(IProveedorIA proveedor) : IAsistenteIA
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    private const string InstruccionesRevisionContenido =
-        "Eres un revisor de informes academicos de practicas preprofesionales. Responde SOLO con un objeto JSON " +
-        "con la forma {\"hallazgos\":[{\"ubicacion\":string,\"descripcion\":string,\"severidad\":\"Advertencia|Sugerencia\"}]}. " +
-        "Evalua solo el contenido (no el formato): coherencia entre conclusiones y objetivos, redaccion en tercera persona " +
-        "y que las referencias sean de los ultimos 5 anios. Escribe las descripciones en espanol, breves y concretas. " +
+    // Cambio #56: la IA revisa el contenido por los mismos items de la guia con los que evalua el docente (la hoja de
+    // revision de la comision), sin la caratula (RN-16). La ubicacion de cada hallazgo es el nombre de su item.
+    private static string InstruccionesRevisionContenido(IReadOnlyList<string> items) =>
+        "Eres un docente de la comision de practicas preprofesionales de Ingenieria de Sistemas y revisas el informe final " +
+        "de un estudiante antes de que lo envie. Revisa SOLO el contenido (no el formato) segun estos items de la guia:\n" +
+        string.Join("\n", items.Select(i => "- " + i)) + "\n" +
+        "Para cada item, indica lo que falta, esta incompleto o esta mal redactado y que debe mejorar; si un item esta " +
+        "bien, no escribas nada sobre el. Responde SOLO con un objeto JSON con la forma " +
+        "{\"hallazgos\":[{\"ubicacion\":string,\"descripcion\":string,\"severidad\":\"Advertencia|Sugerencia\"}]}, donde " +
+        "ubicacion es exactamente el nombre de uno de los items. Usa Advertencia si falta el item o su contenido no cumple " +
+        "su proposito, y Sugerencia para mejoras. Escribe las descripciones en espanol, breves y concretas. " +
         "Si no hay hallazgos devuelve {\"hallazgos\":[]}.";
 
-    public async Task<IReadOnlyList<HallazgoIADto>> RevisarContenidoAsync(string textoAnonimo, CancellationToken cancelacion = default)
+    public async Task<IReadOnlyList<HallazgoIADto>> RevisarContenidoAsync(
+        string textoAnonimo, IReadOnlyList<string> items, CancellationToken cancelacion = default)
     {
-        var respuesta = await proveedor.GenerarJsonAsync(InstruccionesRevisionContenido, "Texto del informe:\n\n" + textoAnonimo, cancelacion);
+        var respuesta = await proveedor.GenerarJsonAsync(
+            InstruccionesRevisionContenido(items), "Texto del informe:\n\n" + textoAnonimo, cancelacion);
         if (string.IsNullOrWhiteSpace(respuesta))
         {
             return [];
@@ -28,7 +36,8 @@ public class AsistenteIAFachada(IProveedorIA proveedor) : IAsistenteIA
             .Where(h => !string.IsNullOrWhiteSpace(h.Descripcion))
             .Select(h => h with
             {
-                Ubicacion = string.IsNullOrWhiteSpace(h.Ubicacion) ? "General" : h.Ubicacion,
+                // Si la IA no usa el nombre de un item, el hallazgo se atribuye a General.
+                Ubicacion = items.FirstOrDefault(i => string.Equals(i, h.Ubicacion?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "General",
                 Severidad = h.Severidad == "Advertencia" ? "Advertencia" : "Sugerencia",
             })
             .ToList() ?? [];

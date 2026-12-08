@@ -7,6 +7,8 @@ using SIGPPU.Domain.Comun;
 using SIGPPU.Domain.Identidad;
 using SIGPPU.Domain.Tramite;
 
+using SIGPPU.Application.Tramite.Cargas;
+
 namespace SIGPPU.Application.Tramite;
 
 // RF-20: la Secretaria notifica la devolucion con observaciones. Sin plazo de subsanacion (cambio #52).
@@ -34,23 +36,22 @@ public class PresentarVersionCorregidaCasoUso(
     public async Task EjecutarAsync(
         ExpedienteId expedienteId, Stream contenido, string nombreOriginal, Guid? docenteAlternativoId, CancellationToken cancelacion = default)
     {
-        var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        var expediente = await AccesoExpediente.ObtenerDelEstudianteAsync(expedientes, usuarioActual, expedienteId, cancelacion);
         expediente.ExigirVersionCorregidaAdmitida();
 
         var comision = await ComisionDelTramite.ObtenerAsync(configuracion, cancelacion);
         UsuarioId? docenteAlternativo = docenteAlternativoId is { } idAlternativo ? new UsuarioId(idAlternativo) : null;
 
-        var bytes = await ArchivoSubido.LeerAsync(contenido, configuracion, cancelacion);
-        FormatoArchivo.ExigirDocx(bytes, nombreOriginal);
-        var huella = HuellaArchivo.CalcularDesde(bytes);
-
-        var clave = $"expedientes/{expediente.Id.Valor}/informe/{Guid.NewGuid():N}.docx";
-        using var memoria = new MemoryStream(bytes);
-        await almacen.GuardarAsync(clave, memoria, cancelacion);
-
-        var reemplazado = expediente.PresentarVersionCorregida(
-            clave, huella, bytes.LongLength, comision, docenteAlternativo, usuarioActual.Id, reloj.UtcAhora);
-        await expedientes.GuardarCambiosAsync(cancelacion);
+        var reemplazado = await new CargaInformeWord(almacen, configuracion).CargarAsync(
+            expediente.Id, contenido, nombreOriginal,
+            async archivo =>
+            {
+                var anterior = expediente.PresentarVersionCorregida(
+                    archivo.Clave, archivo.Huella, archivo.TamanoBytes, comision, docenteAlternativo, usuarioActual.Id, reloj.UtcAhora);
+                await expedientes.GuardarCambiosAsync(cancelacion);
+                return anterior;
+            },
+            cancelacion);
 
         await ArchivosReemplazados.EliminarInformeAsync(almacen, prerrevision, reemplazado, cancelacion);
 

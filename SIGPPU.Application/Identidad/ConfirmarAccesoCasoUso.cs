@@ -16,7 +16,6 @@ public class ConfirmarAccesoCasoUso(
     IRelojSistema reloj,
     IServicioNotificaciones notificaciones)
 {
-    private static readonly TimeSpan VigenciaCodigo = TimeSpan.FromMinutes(5);
 
     public async Task EjecutarAsync(ConfirmarAccesoPeticion peticion, CancellationToken cancelacion = default)
     {
@@ -43,13 +42,13 @@ public class ConfirmarAccesoCasoUso(
         if (peticion.FueElUsuario)
         {
             estudiante.Reactivar();
-            var codigoPlano = IniciarAutorregistroEstudianteCasoUso.GenerarCodigoDeSeisDigitos();
-            estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora, VigenciaCodigo);
+            var codigoPlano = CodigosAleatorios.SeisDigitos();
+            estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora);
             await practicantes.GuardarCambiosAsync(cancelacion);
 
             await notificaciones.EnviarAsync(
                 estudiante.Correo.Valor,
-                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)PoliticaCodigoVerificacion.Vigencia.TotalMinutes,
                     "Confirmaste que fuiste tú, así que reactivamos tu cuenta y generamos un código nuevo."),
                 cancelacion);
         }

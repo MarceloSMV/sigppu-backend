@@ -14,7 +14,6 @@ public class DesbloquearCuentaCasoUso(
     IRelojSistema reloj,
     IServicioNotificaciones notificaciones)
 {
-    private static readonly TimeSpan VigenciaCodigo = TimeSpan.FromMinutes(5);
 
     public async Task EjecutarAsync(DesbloquearCuentaPeticion peticion, CancellationToken cancelacion = default)
     {
@@ -39,13 +38,13 @@ public class DesbloquearCuentaCasoUso(
             ?? throw new ExcepcionDominio("El estudiante no existe.");
 
         estudiante.Reactivar();
-        var codigoPlano = IniciarAutorregistroEstudianteCasoUso.GenerarCodigoDeSeisDigitos();
-        estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora, VigenciaCodigo);
+        var codigoPlano = CodigosAleatorios.SeisDigitos();
+        estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora);
         await practicantes.GuardarCambiosAsync(cancelacion);
 
         await notificaciones.EnviarAsync(
             estudiante.Correo.Valor,
-            CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+            CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)PoliticaCodigoVerificacion.Vigencia.TotalMinutes,
                 "Tu cuenta fue desbloqueada. Generamos un código nuevo para que continúes con tu registro."),
             cancelacion);
     }

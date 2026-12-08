@@ -8,12 +8,14 @@ public sealed class PuntoEstructura : EntidadBase<PuntoEstructuraId>
     public string Titulo { get; private set; } = string.Empty;
     public int Orden { get; private set; }
     public bool Obligatorio { get; private set; }
+    public RevisionIAPunto RevisionIA { get; private set; }
 
     private PuntoEstructura()
     {
     }
 
-    public static PuntoEstructura Crear(string codigo, string titulo, int orden, bool obligatorio)
+    public static PuntoEstructura Crear(
+        string codigo, string titulo, int orden, bool obligatorio, RevisionIAPunto revisionIA = RevisionIAPunto.Seccion)
     {
         if (string.IsNullOrWhiteSpace(codigo))
         {
@@ -32,6 +34,7 @@ public sealed class PuntoEstructura : EntidadBase<PuntoEstructuraId>
             Titulo = titulo,
             Orden = orden,
             Obligatorio = obligatorio,
+            RevisionIA = revisionIA,
         };
     }
 }

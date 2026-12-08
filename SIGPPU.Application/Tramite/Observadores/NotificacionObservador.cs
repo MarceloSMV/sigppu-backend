@@ -265,7 +265,8 @@ public class NotificacionObservador(
             Parrafos =
             [
                 "La comisión de prácticas evaluó tu informe y encontró puntos por corregir. En SIGPPU puedes ver cada " +
-                "observación con el comentario del docente evaluador.",
+                "observación con el comentario del docente evaluador y descargar su informe de observaciones, firmado " +
+                "por el docente evaluador y por el presidente de la comisión.",
                 "Corrige tu informe y sube la versión corregida: volverá al mismo docente evaluador.",
             ],
             // Cambio #49: el estudiante sabe quien es su docente evaluador (a quien volvera la version corregida).

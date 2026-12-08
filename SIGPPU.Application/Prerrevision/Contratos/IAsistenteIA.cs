@@ -16,7 +16,9 @@ public record ClasificacionAreaIADto(
 // sin conocer el proveedor, las instrucciones (prompt) ni el formato de la respuesta.
 public interface IAsistenteIA
 {
-    Task<IReadOnlyList<HallazgoIADto>> RevisarContenidoAsync(string textoAnonimo, CancellationToken cancelacion = default);
+    // items: nombres de los puntos de la guia que revisa la IA (sin la caratula, RN-16).
+    Task<IReadOnlyList<HallazgoIADto>> RevisarContenidoAsync(
+        string textoAnonimo, IReadOnlyList<string> items, CancellationToken cancelacion = default);
 
     Task<SugerenciaEvaluacionDto> SugerirEvaluacionPuntoAsync(
         string puntoGuia, string textoSeccion, CancellationToken cancelacion = default);

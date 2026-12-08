@@ -6,29 +6,6 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// RN-15: autorizacion por recurso. Ven el expediente su estudiante, Secretaria y Presidente, y el docente que lo
-// tiene o tuvo asignado. Para cualquier otro el expediente "no existe" (404).
-internal static class AccesoExpediente
-{
-    public static async Task<Expediente> ObtenerVisibleAsync(
-        IExpedienteRepositorio expedientes, IUsuarioActual usuarioActual, ExpedienteId expedienteId, CancellationToken cancelacion)
-    {
-        var expediente = await expedientes.BuscarPorIdAsync(expedienteId, cancelacion)
-            ?? throw new ExcepcionRecursoNoEncontrado("El expediente no existe.");
-
-        var tieneAcceso = usuarioActual.Rol switch
-        {
-            Rol.Estudiante => expediente.EstudianteId == usuarioActual.Id,
-            Rol.Presidente or Rol.Secretaria => true,
-            Rol.Docente => expediente.DocenteAsignadoId == usuarioActual.Id
-                || expediente.Asignaciones.Any(a => a.DocenteId == usuarioActual.Id),
-            _ => false,
-        };
-
-        return tieneAcceso ? expediente : throw new ExcepcionRecursoNoEncontrado("El expediente no existe.");
-    }
-}
-
 public record ArchivoExpedienteDto(Stream Contenido, string NombreArchivo, string TipoContenido);
 
 public class VerArchivoExpedienteCasoUso(IExpedienteRepositorio expedientes, IAlmacenArchivos almacen, IUsuarioActual usuarioActual)

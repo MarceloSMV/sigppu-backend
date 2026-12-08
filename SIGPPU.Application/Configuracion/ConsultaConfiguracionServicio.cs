@@ -1,5 +1,6 @@
 using SIGPPU.Application.Configuracion.Contratos;
 using SIGPPU.Application.Configuracion.Puertos;
+using SIGPPU.Domain.Configuracion;
 
 namespace SIGPPU.Application.Configuracion;
 
@@ -50,6 +51,11 @@ public class ConsultaConfiguracionServicio(
             parametrosTramite.HorasMinimas);
     }
 
+    public async Task<IReadOnlyList<PuntoEstructuraDto>> ObtenerPuntosEstructuraTodasLasGuiasAsync(CancellationToken cancelacion = default) =>
+        (await guias.ListarAsync(cancelacion)).SelectMany(g => g.Puntos).Select(ADto).ToList();
+
+    private static PuntoEstructuraDto ADto(PuntoEstructura p) => new(p.Id, p.Codigo, p.Titulo, p.Orden, p.Obligatorio, p.RevisionIA);
+
     public async Task<IReadOnlyList<PuntoEstructuraDto>> ObtenerPuntosEstructuraVigentesAsync(CancellationToken cancelacion = default)
     {
         var guia = await guias.BuscarVigenteAsync(cancelacion);
@@ -60,7 +66,7 @@ public class ConsultaConfiguracionServicio(
 
         return guia.Puntos
             .OrderBy(p => p.Orden)
-            .Select(p => new PuntoEstructuraDto(p.Id, p.Codigo, p.Titulo, p.Orden, p.Obligatorio))
+            .Select(ADto)
             .ToList();
     }
 

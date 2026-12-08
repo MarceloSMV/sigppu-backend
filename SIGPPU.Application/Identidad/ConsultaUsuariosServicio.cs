@@ -2,33 +2,19 @@ using SIGPPU.Application.Identidad.Contratos;
 using SIGPPU.Application.Identidad.Puertos;
 using SIGPPU.Domain.Identidad;
 
+using SIGPPU.Application.Identidad.Cuentas;
+
 namespace SIGPPU.Application.Identidad;
 
-public class ConsultaUsuariosServicio(
-    IPracticanteRepositorio practicantes,
-    IRepositorioEstudiantesUniversidad universidad,
-    IDocenteRepositorio docentes,
-    ISecretariaRepositorio secretarias) : IConsultaUsuarios
+public class ConsultaUsuariosServicio(CadenaCuentas cuentas, ISecretariaRepositorio secretarias) : IConsultaUsuarios
 {
     public async Task<UsuarioResumenDto?> ObtenerAsync(UsuarioId id, CancellationToken cancelacion = default)
     {
-        var estudiante = await practicantes.BuscarPorIdAsync(id, cancelacion);
-        if (estudiante is not null)
-        {
-            // El nombre se lee del padron de la universidad (fuente de los datos academicos, cambio #37).
-            var padron = await universidad.BuscarPorCodigoAsync(estudiante.CodigoEstudiante, cancelacion);
-            return new UsuarioResumenDto(
-                estudiante.Id, estudiante.Correo.Valor, padron?.NombreCompleto ?? estudiante.CodigoEstudiante, estudiante.CodigoEstudiante);
-        }
-
-        var docente = await docentes.BuscarPorIdAsync(id, cancelacion);
-        if (docente is not null)
-        {
-            return new UsuarioResumenDto(docente.Id, docente.Correo.Valor, docente.NombreCompleto, docente.CodigoDocente);
-        }
-
-        var secretaria = await secretarias.BuscarPorIdAsync(id, cancelacion);
-        return secretaria is null ? null : new UsuarioResumenDto(secretaria.Id, secretaria.Correo.Valor, secretaria.Nombres);
+        var encontrada = await cuentas.BuscarPorIdAsync(id, cancelacion);
+        return encontrada is null
+            ? null
+            : new UsuarioResumenDto(
+                encontrada.Cuenta.Id, encontrada.Cuenta.Correo.Valor, await encontrada.NombreAsync(cancelacion), encontrada.Codigo);
     }
 
     public async Task<IReadOnlyList<string>> CorreosSecretariaAsync(CancellationToken cancelacion = default) =>

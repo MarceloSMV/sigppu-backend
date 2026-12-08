@@ -741,6 +741,12 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                                 .HasColumnType("integer")
                                 .HasColumnName("orden");
 
+                            b1.Property<string>("RevisionIA")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("revision_ia");
+
                             b1.Property<string>("Titulo")
                                 .IsRequired()
                                 .HasMaxLength(300)

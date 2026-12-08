@@ -20,7 +20,7 @@ public class EvaluacionesController(
     VerArchivoExpedienteCasoUso verArchivo,
     IOptions<JsonOptions> json) : ControllerBase
 {
-    // Envia al correo del docente o del presidente el codigo para firmar el informe de aprobacion (cambio #45).
+    // Envia al correo del docente o del presidente el codigo para firmar el informe del docente (cambios #45 y #55).
     [HttpPost("firma/codigo")]
     [Authorize(Roles = "Docente,Presidente")]
     public async Task<IActionResult> SolicitarCodigoFirma(Guid expedienteId, CancellationToken cancelacion) =>
@@ -62,18 +62,8 @@ public class EvaluacionesController(
         return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
     }
 
-    // Evaluacion con observaciones (JSON).
-    [HttpPost]
-    [Consumes("application/json")]
-    [Authorize(Roles = "Docente")]
-    public async Task<IActionResult> Emitir(Guid expedienteId, EmitirEvaluacionPeticion peticion, CancellationToken cancelacion)
-    {
-        await emitir.EjecutarAsync(new ExpedienteId(expedienteId), peticion, cancelacion: cancelacion);
-        return Ok();
-    }
-
-    // Evaluacion conforme con el informe de aprobacion del docente y su codigo de firma (multipart, cambio #45).
-    // "resultados" lleva el mismo JSON que la variante anterior.
+    // Evaluacion con el informe del docente (de aprobacion o de observaciones) y su codigo de firma (multipart,
+    // cambios #45 y #55). "resultados" lleva el JSON de EmitirEvaluacionPeticion.
     [HttpPost]
     [Consumes("multipart/form-data")]
     [Authorize(Roles = "Docente")]

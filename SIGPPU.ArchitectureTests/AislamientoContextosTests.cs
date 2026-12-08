@@ -12,6 +12,7 @@ public class AislamientoContextosTests
         [
             "SIGPPU.Domain.Identidad.Practicante", "SIGPPU.Domain.Identidad.Docente", "SIGPPU.Domain.Identidad.Secretaria",
             "SIGPPU.Domain.Identidad.TokenRecuperacion", "SIGPPU.Domain.Identidad.CodigoFirma",
+            "SIGPPU.Domain.Identidad.CuentaUsuario",
         ],
         ["Configuracion"] =
         [

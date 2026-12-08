@@ -1,3 +1,4 @@
+using SIGPPU.Domain.Comun;
 using System.Diagnostics;
 using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Configuracion.Contratos;
@@ -49,9 +50,26 @@ public class PrerrevisionServicio(
                     texto = extractor.ExtraerDespuesDeCaratula(contenido);
                 }
 
-                var hallazgos = await asistenteIA.RevisarContenidoAsync(texto, cancelacion);
+                // Sin un titulo de nivel 1 no se sabe donde termina la caratula: por RN-16 no se envia nada a la IA.
+                if (string.IsNullOrWhiteSpace(texto))
+                {
+                    throw new CaratulaNoUbicadaException();
+                }
+
+                // Los items de la guia vigente que revisa la IA (la caratula nunca, RN-16; cambio #56).
+                var items = (await configuracion.ObtenerPuntosEstructuraVigentesAsync(cancelacion))
+                    .Where(p => p.RevisionIA != RevisionIAPunto.Caratula)
+                    .Select(p => p.Titulo)
+                    .ToList();
+                var hallazgos = await asistenteIA.RevisarContenidoAsync(texto, items, cancelacion);
                 incumplimientos.AddRange(hallazgos.Select(h => Incumplimiento.DeIA(
                     Recortar(h.Ubicacion), h.Descripcion, Enum.TryParse<Severidad>(h.Severidad, out var s) ? s : Severidad.Sugerencia)));
+            }
+            catch (CaratulaNoUbicadaException)
+            {
+                modalidad = ModalidadPrerrevision.Manual;
+                motivoManual = "No se encontró dónde termina la carátula (el informe no tiene títulos de nivel 1); para no " +
+                    "enviar datos personales, el informe no se envió a la inteligencia artificial (RN-16). Se evaluaron solo las reglas de formato.";
             }
             catch (Exception)
             {
@@ -103,6 +121,13 @@ public class PrerrevisionServicio(
         return extractor.ExtraerSeccion(contenido, inicios, limites, maximoCaracteres);
     }
 
+    public async Task<string> ExtraerTextoCompletoAsync(string claveArchivo, int maximoCaracteres, CancellationToken cancelacion = default)
+    {
+        await using var contenido = await almacen.AbrirAsync(claveArchivo, cancelacion);
+        var texto = extractor.ExtraerDespuesDeCaratula(contenido);
+        return texto.Length <= maximoCaracteres ? texto : texto[..maximoCaracteres];
+    }
+
     public async Task DescartarAsync(VersionInformeId versionId, CancellationToken cancelacion = default)
     {
         // El informe reemplazado se descarta con todo lo que se dedujo de el (prerrevision y clasificacion de area).
@@ -151,3 +176,6 @@ public class PrerrevisionServicio(
 
     private static string Recortar(string texto) => texto.Length <= 200 ? texto : texto[..197] + "...";
 }
+
+// El informe no permite separar la caratula del resto (RN-16, cambio #57).
+internal sealed class CaratulaNoUbicadaException() : Exception("No se encontro el fin de la caratula.");

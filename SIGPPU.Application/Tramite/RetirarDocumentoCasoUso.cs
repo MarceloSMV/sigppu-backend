@@ -8,7 +8,7 @@ public class RetirarDocumentoCasoUso(IExpedienteRepositorio expedientes, IAlmace
 {
     public async Task EjecutarAsync(ExpedienteId expedienteId, DocumentoExpedienteId documentoId, CancellationToken cancelacion = default)
     {
-        var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        var expediente = await AccesoExpediente.ObtenerDelEstudianteAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
         var documento = expediente.Documentos.FirstOrDefault(d => d.Id == documentoId);
         expediente.RetirarDocumento(documentoId);

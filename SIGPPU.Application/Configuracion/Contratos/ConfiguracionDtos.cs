@@ -14,7 +14,8 @@ public record ParametrosTramiteDto(
     int CreditosMinimos,
     int HorasMinimas);
 
-public record PuntoEstructuraDto(PuntoEstructuraId Id, string Codigo, string Titulo, int Orden, bool Obligatorio);
+public record PuntoEstructuraDto(
+    PuntoEstructuraId Id, string Codigo, string Titulo, int Orden, bool Obligatorio, RevisionIAPunto RevisionIA = RevisionIAPunto.Seccion);
 
 
 public record AreaEspecializacionDto(string Codigo, string Nombre, string Descripcion);

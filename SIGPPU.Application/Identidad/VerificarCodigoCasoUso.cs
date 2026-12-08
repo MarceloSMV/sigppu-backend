@@ -16,8 +16,6 @@ public class VerificarCodigoCasoUso(
     IRelojSistema reloj,
     IServicioNotificaciones notificaciones)
 {
-    public const int LimiteGeneraciones = 5;
-    private static readonly TimeSpan VigenciaCodigo = TimeSpan.FromMinutes(5);
 
     public async Task EjecutarAsync(VerificarCodigoPeticion peticion, CancellationToken cancelacion = default)
     {
@@ -48,24 +46,22 @@ public class VerificarCodigoCasoUso(
             throw new ExcepcionDominio("El codigo de verificacion es incorrecto.");
         }
 
-        // Vencido o agotado: se genera otro (RN-19), salvo que ya se llego al limite.
-        if (estudiante.GeneracionActual() >= LimiteGeneraciones)
+        // Vencido o agotado: se genera otro, salvo que ya se llego al limite (RN-19, lo decide el agregado).
+        var codigoPlano = CodigosAleatorios.SeisDigitos();
+        if (estudiante.SolicitarNuevoCodigo(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora) is null)
         {
-            estudiante.Bloquear();
             await practicantes.GuardarCambiosAsync(cancelacion);
             await EnviarAlertaDeSeguridadAsync(estudiante, cancelacion);
             throw new ExcepcionDominio("Se agotaron los codigos de verificacion y la cuenta fue bloqueada. Revisa tu correo.");
         }
 
-        var codigoPlano = IniciarAutorregistroEstudianteCasoUso.GenerarCodigoDeSeisDigitos();
-        estudiante.GenerarCodigoVerificacion(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora, VigenciaCodigo);
         await practicantes.GuardarCambiosAsync(cancelacion);
 
         try
         {
             await notificaciones.EnviarAsync(
                 estudiante.Correo.Valor,
-                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)PoliticaCodigoVerificacion.Vigencia.TotalMinutes,
                     "Tu código anterior ya no es válido (venció o se agotaron sus intentos), así que te enviamos uno nuevo."),
                 cancelacion);
         }

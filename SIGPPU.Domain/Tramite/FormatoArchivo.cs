@@ -3,7 +3,7 @@ using SIGPPU.Domain.Tramite.ValidacionArchivos;
 
 namespace SIGPPU.Domain.Tramite;
 
-// Reglas de formato de los archivos del expediente: los documentos (carta, constancia, comprobante) van en PDF (pueden
+// Reglas de formato de los archivos del expediente: los documentos (solicitud, constancia, DNI, voucher) van en PDF (pueden
 // ser escaneos) y el informe en Word .docx. Se revisa el contenido, no solo la extension. Fachada sobre las cadenas
 // de validacion (Chain of Responsibility, cambio #36); el tamano maximo se controla antes, al leer el archivo.
 public static class FormatoArchivo
@@ -27,7 +27,7 @@ public static class FormatoArchivo
         }
         else
         {
-            throw new ExcepcionDominio("El informe de aprobación debe estar en PDF o en Word .docx.");
+            throw new ExcepcionDominio("El informe del docente debe estar en PDF o en Word .docx.");
         }
     }
 }

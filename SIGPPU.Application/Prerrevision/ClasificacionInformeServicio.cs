@@ -38,6 +38,13 @@ public class ClasificacionInformeServicio(
             texto = extractor.ExtraerDespuesDeCaratula(contenido);
         }
 
+        // Sin titulos de nivel 1 no se separa la caratula: no se envia nada a la IA (RN-16, cambio #57).
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            throw new ExcepcionDominio(
+                "No se encontró dónde termina la carátula del informe (no tiene títulos de nivel 1): por RN-16 no se envía a la IA. Elige el área manualmente.");
+        }
+
         if (texto.Length > MaximoCaracteres)
         {
             texto = texto[..MaximoCaracteres];

@@ -61,7 +61,7 @@ public class HabilitacionEstudiantesCasosUso(
             datos.CicloActual,
             datos.CreditosAprobados,
             datos.Activo,
-            CumpleRequisitos(datos, parametros),
+            ElegibilidadPracticante.CumpleRequisitos(Academicos(datos), parametros),
             existente is null ? null : DescribirEstado(existente),
             MotivoNoHabilitable(datos, parametros, existente));
     }
@@ -89,7 +89,7 @@ public class HabilitacionEstudiantesCasosUso(
             }
 
             habilitados.Add((
-                Practicante.Habilitar(datos.Codigo, datos.Correo!, datos.CicloActual, datos.CreditosAprobados, usuarioActual.Id, reloj.UtcAhora),
+                Practicante.Habilitar(datos.Codigo, Academicos(datos), parametros, usuarioActual.Id, reloj.UtcAhora),
                 datos));
         }
 
@@ -103,33 +103,20 @@ public class HabilitacionEstudiantesCasosUso(
         return habilitados.Select(h => new EstudianteHabilitadoDto(h.Datos.Codigo, h.Datos.NombreCompleto)).ToList();
     }
 
-    private async Task<ParametrosTramiteDto> ParametrosAsync(CancellationToken cancelacion) =>
-        await configuracion.ObtenerParametrosAsync(cancelacion) ?? throw new ExcepcionDominio("No hay parametros configurados.");
-
-    // RN-17: ciclo superior al minimo y creditos aprobados suficientes.
-    private static bool CumpleRequisitos(EstudianteUniversidadDto datos, ParametrosTramiteDto parametros) =>
-        datos.CicloActual > parametros.CicloMinimo && datos.CreditosAprobados >= parametros.CreditosMinimos;
-
-    private static string? MotivoNoHabilitable(EstudianteUniversidadDto datos, ParametrosTramiteDto parametros, Practicante? existente)
+    private async Task<RequisitosElegibilidad> ParametrosAsync(CancellationToken cancelacion)
     {
-        if (existente is not null)
-        {
-            return $"ya figura en SIGPPU ({DescribirEstado(existente).ToLowerInvariant()}).";
-        }
-
-        if (!datos.Activo)
-        {
-            return "no está matriculado en el periodo actual.";
-        }
-
-        if (!CumpleRequisitos(datos, parametros))
-        {
-            return $"no cumple los requisitos mínimos (RN-17): ciclo superior a {parametros.CicloMinimo} y al menos " +
-                   $"{parametros.CreditosMinimos} créditos aprobados.";
-        }
-
-        return string.IsNullOrWhiteSpace(datos.Correo) ? "la universidad no tiene registrado su correo." : null;
+        var parametros = await configuracion.ObtenerParametrosAsync(cancelacion) ?? throw new ExcepcionDominio("No hay parametros configurados.");
+        return new RequisitosElegibilidad(parametros.CicloMinimo, parametros.CreditosMinimos);
     }
+
+    private static DatosAcademicos Academicos(EstudianteUniversidadDto datos) =>
+        new(datos.Activo, datos.CicloActual, datos.CreditosAprobados, datos.Correo);
+
+    // RN-17 la decide el dominio (ElegibilidadPracticante); aqui solo se agrega que no figure ya en SIGPPU.
+    private static string? MotivoNoHabilitable(EstudianteUniversidadDto datos, RequisitosElegibilidad requisitos, Practicante? existente) =>
+        existente is not null
+            ? $"ya figura en SIGPPU ({DescribirEstado(existente).ToLowerInvariant()})."
+            : ElegibilidadPracticante.MotivoNoElegible(Academicos(datos), requisitos);
 
     private static string DescribirEstado(Practicante practicante) => practicante.EstadoCuenta switch
     {

@@ -11,7 +11,6 @@ public class CompletarAutorregistroEstudianteCasoUso(
     IHashContrasenas hashContrasenas,
     IRelojSistema reloj)
 {
-    private static readonly TimeSpan PlazoTrasVerificar = TimeSpan.FromMinutes(15);
 
     private const int LongitudMinimaContrasena = 8;
 
@@ -25,7 +24,7 @@ public class CompletarAutorregistroEstudianteCasoUso(
         var estudiante = await practicantes.BuscarPorCodigoAsync(peticion.CodigoEstudiante, cancelacion)
             ?? throw new ExcepcionDominio("No hay un registro pendiente para este codigo.");
 
-        estudiante.CompletarRegistro(hashContrasenas.Hash(peticion.Contrasena), reloj.UtcAhora, PlazoTrasVerificar);
+        estudiante.CompletarRegistro(hashContrasenas.Hash(peticion.Contrasena), reloj.UtcAhora);
         await practicantes.GuardarCambiosAsync(cancelacion);
     }
 }

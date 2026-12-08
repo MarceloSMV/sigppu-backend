@@ -58,13 +58,8 @@ public class BorradorEvaluacionCasosUso(
         return ADto(borrador);
     }
 
-    private async Task<Expediente> ExpedienteDelDocenteAsync(ExpedienteId expedienteId, CancellationToken cancelacion)
-    {
-        var expediente = await expedientes.BuscarPorIdAsync(expedienteId, cancelacion);
-        return expediente is not null && expediente.DocenteAsignadoId == usuarioActual.Id
-            ? expediente
-            : throw new ExcepcionRecursoNoEncontrado("El expediente no existe.");
-    }
+    private Task<Expediente> ExpedienteDelDocenteAsync(ExpedienteId expedienteId, CancellationToken cancelacion) =>
+        AccesoExpediente.ObtenerDelDocenteEvaluadorAsync(expedientes, usuarioActual, expedienteId, cancelacion);
 
     private static BorradorEvaluacionDto ADto(BorradorEvaluacion borrador) => new(
         borrador.FechaActualizacion,

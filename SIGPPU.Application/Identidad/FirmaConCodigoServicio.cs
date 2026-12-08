@@ -28,7 +28,7 @@ public class FirmaConCodigoServicio(
             anterior.Anular();
         }
 
-        var codigo = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var codigo = CodigosAleatorios.SeisDigitos();
         codigos.Agregar(CodigoFirma.Crear(referencia, usuarioId, hash.Hash(codigo), reloj.UtcAhora));
         await codigos.GuardarCambiosAsync(cancelacion);
 

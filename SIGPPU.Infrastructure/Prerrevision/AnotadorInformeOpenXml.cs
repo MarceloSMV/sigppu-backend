@@ -81,8 +81,7 @@ public class AnotadorInformeOpenXml(IEnumerable<IEstrategiaRegla> estrategias) :
     }
 
     private static Paragraph ParrafoGeneral(DocumentoEvaluado documento) =>
-        documento.Parrafos.FirstOrDefault(p =>
-            p.ParagraphProperties?.ParagraphStyleId?.Val?.Value?.StartsWith("Heading1", StringComparison.OrdinalIgnoreCase) ?? false)
+        documento.Parrafos.FirstOrDefault(p => EstilosWord.NivelTitulo(p) == 1)
         ?? documento.Parrafos.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.InnerText))
         ?? documento.Cuerpo.AppendChild(new Paragraph());
 

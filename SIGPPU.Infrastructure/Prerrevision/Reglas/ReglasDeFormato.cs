@@ -28,6 +28,8 @@ internal sealed class ReglaTamanoFuente : ReglaPorFragmento
 
     protected override Severidad Severidad => Severidad.Error;
 
+    protected override bool RevisaCaratula => false;
+
     protected override string Describir(JsonElement parametros) => $"Tamano de letra {Numero(parametros, "puntos", 11):0.#} pt";
 
     protected override string? Verificar(RunProperties? propiedades, JsonElement parametros)

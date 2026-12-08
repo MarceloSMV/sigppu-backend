@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SIGPPU.Domain.Comun;
 using SIGPPU.Domain.Configuracion;
 
 namespace SIGPPU.Infrastructure.Configuracion.Persistencia;
@@ -32,6 +33,8 @@ public class GuiaInformeConfiguracion : IEntityTypeConfiguration<GuiaInforme>
             puntos.Property(p => p.Titulo).HasColumnName("titulo").HasMaxLength(300).IsRequired();
             puntos.Property(p => p.Orden).HasColumnName("orden");
             puntos.Property(p => p.Obligatorio).HasColumnName("obligatorio");
+            // Cambio #56. Las filas anteriores quedan en Seccion (valor por defecto de la migracion).
+            puntos.Property(p => p.RevisionIA).HasColumnName("revision_ia").HasConversion<string>().HasMaxLength(20).IsRequired();
         });
 
         builder.OwnsMany(g => g.Reglas, reglas =>
