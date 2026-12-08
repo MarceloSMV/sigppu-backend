@@ -192,6 +192,37 @@ public class Expediente : RaizAgregado<ExpedienteId>
             t => new ExpedienteAsignadoEvento(t, EstudianteId, docenteId));
     }
 
+    // Cambio #49: el presidente retira el expediente al docente que lo tiene pendiente (Asignado) y se lo entrega a otro de
+    // la comision vigente. Para el docente anterior es como si nunca se lo hubieran asignado: se eliminan sus
+    // asignaciones (pierde el acceso) y el nuevo pasa a ser el responsable, tambien de las versiones corregidas (RN-08).
+    // La trazabilidad conserva la reasignacion con su motivo (RN-13).
+    public UsuarioId Reasignar(
+        UsuarioId docenteNuevoId, DocentesComision comision, string motivo, string detalleTrazabilidad, UsuarioId usuarioId, DateTime ahoraUtc)
+    {
+        var destino = EstadoActual.Reasignar();
+        var docenteAnteriorId = DocenteAsignadoId
+            ?? throw new ExcepcionDominio("El expediente no tiene un docente asignado.");
+        ExigirMotivo(motivo);
+        if (docenteNuevoId == docenteAnteriorId)
+        {
+            throw new ExcepcionDominio("Elige un docente distinto del que tiene el expediente.");
+        }
+
+        comision.ExigirIntegrante(docenteNuevoId, "El docente no integra la comisión vigente (RN-07).");
+
+        _asignaciones.RemoveAll(a => a.DocenteId == docenteAnteriorId);
+        foreach (var anterior in _asignaciones.Where(a => a.Activa))
+        {
+            anterior.Desactivar();
+        }
+
+        _asignaciones.Add(Asignacion.Crear(docenteNuevoId, usuarioId, ahoraUtc, fuePropuesta: false, motivo.Trim()));
+        CambiarEstado(
+            destino, usuarioId, ahoraUtc, detalleTrazabilidad,
+            t => new ExpedienteReasignadoEvento(t, EstudianteId, docenteAnteriorId, docenteNuevoId, motivo.Trim()));
+        return docenteAnteriorId;
+    }
+
     // Solo una asignacion activa a la vez: la nueva reemplaza a la anterior (RF-15, RN-08).
     private void AsignarDocente(
         UsuarioId docenteId, EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, bool fuePropuesta, string? motivo,
@@ -255,7 +286,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
         CambiarEstado(aprobado, usuarioId, ahoraUtc, null, t => new ExpedienteAprobadoEvento(t, EstudianteId, evaluacion.DocenteId));
     }
 
-    public void RegistrarDevolucion(DateTime fechaLimite, UsuarioId usuarioId, DateTime ahoraUtc)
+    public void RegistrarDevolucion(UsuarioId usuarioId, DateTime ahoraUtc)
     {
         EstadoActual.GestionarDevolucion();
         if (!DevolucionPorNotificar)
@@ -264,21 +295,8 @@ public class Expediente : RaizAgregado<ExpedienteId>
         }
 
         DevolucionPorNotificar = false;
-        _devoluciones.Add(Devolucion.Crear(ahoraUtc, fechaLimite, usuarioId));
-        RegistrarEvento(new DevolucionRegistradaEvento(Id, EstudianteId, ahoraUtc, fechaLimite, usuarioId));
-    }
-
-    // RN-11: la alerta se registra una sola vez por devolucion.
-    public void MarcarAlertaDevolucionVencidaEnviada(DateTime ahoraUtc)
-    {
-        EstadoActual.GestionarDevolucion();
-        if (DevolucionVigente is not { AlertaVencimientoEnviada: false } devolucion)
-        {
-            return;
-        }
-
-        devolucion.MarcarAlertaVencimientoEnviada();
-        RegistrarEvento(new PlazoSubsanacionVencidoEvento(Id, EstudianteId, ahoraUtc));
+        _devoluciones.Add(Devolucion.Crear(ahoraUtc, usuarioId));
+        RegistrarEvento(new DevolucionRegistradaEvento(Id, EstudianteId, ahoraUtc, usuarioId, DocenteAsignadoId));
     }
 
     // Factory de la version corregida + RN-08: el expediente reiterativo vuelve al mismo docente; si ese docente ya no
@@ -287,7 +305,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
         string claveArchivo, HuellaArchivo huella, long tamanoBytes, DocentesComision comision, UsuarioId? docenteAlternativoId,
         UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        var destino = EstadoActual.PresentarVersionCorregida();
+        var destino = ExigirVersionCorregidaAdmitida();
         var (docenteId, motivoReasignacion) = DocenteParaVersionCorregida(comision, docenteAlternativoId);
         EsReiterativo = true;
 
@@ -299,6 +317,21 @@ public class Expediente : RaizAgregado<ExpedienteId>
             docenteId, destino, usuarioId, ahoraUtc, fuePropuesta: motivoReasignacion is null, motivoReasignacion,
             t => new VersionCorregidaPresentadaEvento(t, EstudianteId, docenteId, numero));
         return reemplazado;
+    }
+
+    // La version corregida solo se admite en Observado y despues de que la Secretaria notifico la devolucion
+    // (cambio #47): antes, el estudiante aun no conoce las observaciones. El caso de uso lo verifica antes de guardar
+    // el archivo, para no dejar archivos huerfanos.
+    public EstadoExpediente ExigirVersionCorregidaAdmitida()
+    {
+        var destino = EstadoActual.PresentarVersionCorregida();
+        if (DevolucionPorNotificar)
+        {
+            throw new ExcepcionDominio(
+                "Aún no puedes presentar una versión corregida: la Secretaría de la Escuela todavía no te notificó las observaciones.");
+        }
+
+        return destino;
     }
 
     private (UsuarioId Docente, string? Motivo) DocenteParaVersionCorregida(DocentesComision comision, UsuarioId? docenteAlternativoId)

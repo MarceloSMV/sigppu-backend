@@ -26,6 +26,8 @@ public class TrazabilidadObservador(IRegistroTrazabilidadRepositorio trazabilida
         return Task.CompletedTask;
     }
 
+    public const string AccionReasignacion = "Docente evaluador reasignado";
+
     // Texto que ve el usuario en la columna "Acción" del historial.
     public static string Accion(EventoTransicionExpediente evento) => evento switch
     {
@@ -34,6 +36,7 @@ public class TrazabilidadObservador(IRegistroTrazabilidadRepositorio trazabilida
         ExpedienteRecibidoEvento => "Recibido por Secretaría",
         ExpedienteDerivadoEvento => "Derivado a la comisión",
         ExpedienteAsignadoEvento => "Docente evaluador asignado",
+        ExpedienteReasignadoEvento => AccionReasignacion,
         VersionCorregidaPresentadaEvento => "Versión corregida presentada",
         InformeEvaluacionEmitidoEvento => "Informe de evaluación emitido",
         EvaluacionDevueltaAlDocenteEvento => "Evaluación devuelta al docente",

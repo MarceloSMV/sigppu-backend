@@ -36,11 +36,7 @@ public class FirmaConCodigoServicio(
         try
         {
             await notificaciones.EnviarAsync(
-                usuario.Correo,
-                "SIGPPU: código de firma",
-                $"Tu código para {proposito} es {codigo}. Vence en {minutos} minutos.\n\n" +
-                "Si no lo solicitaste, ignora este mensaje: sin el código no se firma nada.",
-                cancelacion);
+                usuario.Correo, CorreosIdentidad.CodigoFirma(usuario.Nombres, codigo, proposito, minutos), cancelacion);
         }
         catch (Exception ex)
         {

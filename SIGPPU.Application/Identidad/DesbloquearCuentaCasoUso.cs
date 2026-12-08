@@ -44,7 +44,9 @@ public class DesbloquearCuentaCasoUso(
         await practicantes.GuardarCambiosAsync(cancelacion);
 
         await notificaciones.EnviarAsync(
-            estudiante.Correo.Valor, "SIGPPU: nuevo código de verificación",
-            $"Tu cuenta fue desbloqueada. Tu nuevo código es {codigoPlano}. Vence en 5 minutos.", cancelacion);
+            estudiante.Correo.Valor,
+            CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                "Tu cuenta fue desbloqueada. Generamos un código nuevo para que continúes con tu registro."),
+            cancelacion);
     }
 }

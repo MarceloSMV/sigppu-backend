@@ -4,4 +4,5 @@
   <Project Path="SIGPPU.ArchitectureTests/SIGPPU.ArchitectureTests.csproj" />
   <Project Path="SIGPPU.Domain/SIGPPU.Domain.csproj" />
   <Project Path="SIGPPU.Infrastructure/SIGPPU.Infrastructure.csproj" />
+  <Project Path="SIGPPU.SimuladorUniversidad/SIGPPU.SimuladorUniversidad.csproj" />
 </Solution>

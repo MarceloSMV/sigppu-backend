@@ -48,8 +48,10 @@ public class ConfirmarAccesoCasoUso(
             await practicantes.GuardarCambiosAsync(cancelacion);
 
             await notificaciones.EnviarAsync(
-                estudiante.Correo.Valor, "SIGPPU: nuevo código de verificación",
-                $"Tu cuenta fue reactivada. Tu nuevo código es {codigoPlano}. Vence en 5 minutos.", cancelacion);
+                estudiante.Correo.Valor,
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                    "Confirmaste que fuiste tú, así que reactivamos tu cuenta y generamos un código nuevo."),
+                cancelacion);
         }
         else
         {
@@ -60,10 +62,7 @@ public class ConfirmarAccesoCasoUso(
 
             var tokenCompuesto = $"{tokenDesbloqueo.Id.Valor}.{secreto}";
             await notificaciones.EnviarAsync(
-                estudiante.Correo.Valor, "SIGPPU: desbloquea tu cuenta",
-                $"Tu cuenta sigue bloqueada por seguridad. Cuando quieras, usa este enlace para desbloquearla: " +
-                $"/api/identidad/cuentas/desbloquear?token={tokenCompuesto}",
-                cancelacion);
+                estudiante.Correo.Valor, CorreosIdentidad.Desbloqueo(tokenCompuesto), cancelacion);
         }
     }
 

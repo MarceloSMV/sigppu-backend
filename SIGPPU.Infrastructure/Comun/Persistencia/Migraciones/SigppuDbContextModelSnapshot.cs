@@ -125,10 +125,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                         .HasDefaultValue(300)
                         .HasColumnName("horas_minimas");
 
-                    b.Property<int>("PlazoSubsanacionDiasHabiles")
-                        .HasColumnType("integer")
-                        .HasColumnName("plazo_subsanacion_dias_habiles");
-
                     b.Property<string>("RequisitosObligatorios")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1045,16 +1041,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                             b1.Property<Guid>("id")
                                 .ValueGeneratedOnAdd()
                                 .HasColumnType("uuid");
-
-                            b1.Property<bool>("AlertaVencimientoEnviada")
-                                .ValueGeneratedOnAdd()
-                                .HasColumnType("boolean")
-                                .HasDefaultValue(false)
-                                .HasColumnName("alerta_vencimiento_enviada");
-
-                            b1.Property<DateTime>("FechaLimite")
-                                .HasColumnType("timestamp with time zone")
-                                .HasColumnName("fecha_limite");
 
                             b1.Property<DateTime>("FechaNotificacion")
                                 .HasColumnType("timestamp with time zone")

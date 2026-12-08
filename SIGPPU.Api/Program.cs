@@ -9,6 +9,7 @@ using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Infrastructure;
 using SIGPPU.Infrastructure.Comun.Persistencia;
 using SIGPPU.Infrastructure.Comun.Seguridad;
+using SIGPPU.SimuladorUniversidad;
 
 const string PoliticaAngular = "AngularDev";
 
@@ -78,9 +79,10 @@ if (app.Environment.IsDevelopment())
     using var ambito = app.Services.CreateScope();
     var contexto = ambito.ServiceProvider.GetRequiredService<SigppuDbContext>();
     await contexto.Database.MigrateAsync();
-    await SIGPPU.Infrastructure.Identidad.Universidad.SimuladorBaseUniversidad.PrepararAsync(
-        ambito.ServiceProvider.GetRequiredService<SIGPPU.Infrastructure.Identidad.Universidad.UniversidadDbContext>());
-    await DatosSemilla.SembrarAsync(contexto, ambito.ServiceProvider.GetRequiredService<IHashContrasenas>());
+
+    // /agregarestudiantes: herramienta (no parte del proyecto), pagina de libre acceso que simula la base de la universidad. Solo en desarrollo.
+    app.MapSimuladorUniversidad(
+        builder.Configuration.GetConnectionString("Universidad") ?? builder.Configuration.GetConnectionString("Sigppu")!);
 }
 
 // En desarrollo la API corre solo en HTTP (dotnet run --urls http://localhost:5181); redirigir a HTTPS no aplica.

@@ -8,7 +8,6 @@ public record ComisionVigenteDto(ComisionId Id, UsuarioId PresidenteId, IReadOnl
 
 public record ParametrosTramiteDto(
     int DuracionMinimaMeses,
-    int PlazoSubsanacionDiasHabiles,
     int TamanoMaximoMb,
     IReadOnlyList<TipoDocumento> RequisitosObligatorios,
     int CicloMinimo,

@@ -8,7 +8,6 @@ public class ParametrosTramite : RaizAgregado<ParametrosTramiteId>
 
     public int DuracionMinimaMeses { get; private set; }
     public int HorasMinimas { get; private set; }
-    public int PlazoSubsanacionDiasHabiles { get; private set; }
     public int TamanoMaximoMb { get; private set; }
     public int CicloMinimo { get; private set; }
     public int CreditosMinimos { get; private set; }
@@ -20,7 +19,6 @@ public class ParametrosTramite : RaizAgregado<ParametrosTramiteId>
 
     public static ParametrosTramite Registrar(
         int duracionMinimaMeses,
-        int plazoSubsanacionDiasHabiles,
         int tamanoMaximoMb,
         IEnumerable<TipoDocumento> requisitosObligatorios,
         int cicloMinimo = 6,
@@ -32,7 +30,7 @@ public class ParametrosTramite : RaizAgregado<ParametrosTramiteId>
             throw new ExcepcionDominio("Las horas minimas de practica deben ser mayores que cero (RN-02).");
         }
 
-        if (duracionMinimaMeses <= 0 || plazoSubsanacionDiasHabiles <= 0 || tamanoMaximoMb <= 0)
+        if (duracionMinimaMeses <= 0 || tamanoMaximoMb <= 0)
         {
             throw new ExcepcionDominio("Los parametros del tramite deben ser mayores que cero.");
         }
@@ -47,7 +45,6 @@ public class ParametrosTramite : RaizAgregado<ParametrosTramiteId>
             Id = ParametrosTramiteId.Nuevo(),
             DuracionMinimaMeses = duracionMinimaMeses,
             HorasMinimas = horasMinimas,
-            PlazoSubsanacionDiasHabiles = plazoSubsanacionDiasHabiles,
             TamanoMaximoMb = tamanoMaximoMb,
             CicloMinimo = cicloMinimo,
             CreditosMinimos = creditosMinimos,

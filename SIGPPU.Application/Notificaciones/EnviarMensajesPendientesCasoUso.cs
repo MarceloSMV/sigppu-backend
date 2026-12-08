@@ -1,3 +1,4 @@
+using SIGPPU.Application.Comun.Correo;
 using SIGPPU.Application.Comun.Puertos;
 using SIGPPU.Application.Notificaciones.Puertos;
 
@@ -20,7 +21,8 @@ public class EnviarMensajesPendientesCasoUso(
         {
             try
             {
-                await correo.EnviarAsync(mensaje.Destinatario, mensaje.Asunto, mensaje.Cuerpo ?? string.Empty, cancelacion);
+                await correo.EnviarAsync(
+                    mensaje.Destinatario, MensajeCorreo.Deserializar(mensaje.Asunto, mensaje.Cuerpo), cancelacion);
                 mensaje.RegistrarEnvio(reloj.UtcAhora);
                 enviados++;
             }

@@ -54,10 +54,7 @@ public class SolicitarRecuperacionCasoUso(
         try
         {
             await notificaciones.EnviarAsync(
-                correo,
-                "SIGPPU: recuperación de contraseña",
-                $"Usa este código para restablecer tu contraseña (válido por una hora): {tokenCompuesto}",
-                cancelacion);
+                correo, CorreosIdentidad.Recuperacion(tokenCompuesto), cancelacion);
         }
         catch (Exception ex)
         {

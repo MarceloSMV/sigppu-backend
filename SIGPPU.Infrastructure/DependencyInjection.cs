@@ -92,7 +92,6 @@ public static class DependencyInjection
         services.AddScoped<IServicioPrerrevision, PrerrevisionServicio>();
         services.AddScoped<IServicioClasificacionInforme, ClasificacionInformeServicio>();
 
-        services.AddHostedService<SIGPPU.Infrastructure.Tramite.AlertaPlazosVencidosTarea>();
         services.AddHostedService<SIGPPU.Infrastructure.Notificaciones.EnvioBandejaSalidaTarea>();
 
         return services;

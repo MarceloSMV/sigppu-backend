@@ -7,5 +7,8 @@ public sealed class EstadoAsignado : EstadoExpedienteBase
 
     public override EstadoExpediente SolicitarSugerenciaEvaluacion() => Nombre;
 
+    // Cambio #49: solo aqui un docente tiene el expediente pendiente; reasignar no cambia de estado.
+    public override EstadoExpediente Reasignar() => Nombre;
+
     public override EstadoExpediente EmitirInformeEvaluacion() => EstadoExpediente.EnVerificacionPresidente;
 }

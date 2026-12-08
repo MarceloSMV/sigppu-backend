@@ -23,6 +23,8 @@ public abstract class EstadoExpedienteBase : IEstadoExpediente
 
     public virtual EstadoExpediente Asignar() => NoPermitida("asignar un docente");
 
+    public virtual EstadoExpediente Reasignar() => NoPermitida("reasignar el docente evaluador");
+
     public virtual EstadoExpediente SolicitarSugerenciaEvaluacion() => NoPermitida("pedir una sugerencia de evaluación a la IA");
 
     public virtual EstadoExpediente EmitirInformeEvaluacion() => NoPermitida("emitir el informe de evaluación");

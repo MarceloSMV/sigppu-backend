@@ -43,7 +43,6 @@ public class ConsultaConfiguracionServicio(
 
         return new ParametrosTramiteDto(
             parametrosTramite.DuracionMinimaMeses,
-            parametrosTramite.PlazoSubsanacionDiasHabiles,
             parametrosTramite.TamanoMaximoMb,
             parametrosTramite.RequisitosObligatorios,
             parametrosTramite.CicloMinimo,

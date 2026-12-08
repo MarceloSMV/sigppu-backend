@@ -65,8 +65,8 @@ public class VerificarCodigoCasoUso(
         {
             await notificaciones.EnviarAsync(
                 estudiante.Correo.Valor,
-                "SIGPPU: nuevo código de verificación",
-                $"Tu código anterior ya no es válido. Tu nuevo código es {codigoPlano}. Vence en 5 minutos.",
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                    "Tu código anterior ya no es válido (venció o se agotaron sus intentos), así que te enviamos uno nuevo."),
                 cancelacion);
         }
         catch (Exception ex)
@@ -89,11 +89,6 @@ public class VerificarCodigoCasoUso(
 
         var tokenCompuesto = $"{token.Id.Valor}.{secreto}";
         await notificaciones.EnviarAsync(
-            estudiante.Correo.Valor,
-            "SIGPPU: alguien está intentando acceder a tu cuenta",
-            "Alguien agotó los intentos de verificación de tu cuenta. ¿Fuiste tú? " +
-            $"Si: /api/identidad/verificaciones/confirmar-acceso?token={tokenCompuesto}&respuesta=si " +
-            $"No: /api/identidad/verificaciones/confirmar-acceso?token={tokenCompuesto}&respuesta=no",
-            cancelacion);
+            estudiante.Correo.Valor, CorreosIdentidad.AlertaAcceso(tokenCompuesto), cancelacion);
     }
 }

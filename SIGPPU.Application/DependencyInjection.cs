@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<DerivarExpedienteCasoUso>();
         services.AddScoped<AceptarExpedienteCasoUso>();
         services.AddScoped<AsignarExpedienteCasoUso>();
+        services.AddScoped<ReasignarDocenteCasoUso>();
         services.AddScoped<ConsultarCargaDocenteCasoUso>();
         services.AddScoped<ProponerAsignacionCasoUso>();
         services.AddScoped<EmitirInformeEvaluacionCasoUso>();
@@ -50,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<PresentarVersionCorregidaCasoUso>();
         services.AddScoped<ConsultarHistorialCasoUso>();
         services.AddScoped<ConsultarReportesCasoUso>();
+        services.AddScoped<PanelMonitoreoCasoUso>();
         services.AddScoped<ConsultarPrerrevisionCasoUso>();
         services.AddScoped<PrerrevisarInformeCasoUso>();
         services.AddScoped<DescargarInformeAnotadoCasoUso>();
@@ -69,7 +71,6 @@ public static class DependencyInjection
         services.AddScoped<EditarAreaEspecializacionCasoUso>();
         services.AddScoped<CambiarEstadoAreaEspecializacionCasoUso>();
         services.AddScoped<IGestionAreasEspecializacion, GestionAreasEspecializacionServicio>();
-        services.AddScoped<AlertarPlazosVencidosCasoUso>();
         services.AddScoped<SIGPPU.Application.Notificaciones.Contratos.IBandejaSalida, SIGPPU.Application.Notificaciones.BandejaSalidaServicio>();
         services.AddScoped<SIGPPU.Application.Notificaciones.EnviarMensajesPendientesCasoUso>();
 

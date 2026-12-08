@@ -28,6 +28,9 @@ public interface IEstadoExpediente
 
     EstadoExpediente Asignar();
 
+    // Cambio #49: retirar el expediente al docente que lo tiene pendiente y entregarlo a otro.
+    EstadoExpediente Reasignar();
+
     // Evaluacion y verificacion (RF-17 a RF-19)
     EstadoExpediente SolicitarSugerenciaEvaluacion();
 

@@ -76,8 +76,8 @@ public class IniciarAutorregistroEstudianteCasoUso(
         {
             await notificaciones.EnviarAsync(
                 estudiante.Correo.Valor,
-                "SIGPPU: código de verificación",
-                $"Tu código de verificación es {codigoPlano}. Vence en 5 minutos.",
+                CorreosIdentidad.CodigoVerificacion(codigoPlano, (int)VigenciaCodigo.TotalMinutes,
+                    "Estás creando tu cuenta en SIGPPU para el trámite de prácticas preprofesionales."),
                 cancelacion);
         }
         catch (Exception ex)

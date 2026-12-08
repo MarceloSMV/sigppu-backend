@@ -9,24 +9,16 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-public record RegistrarDevolucionPeticion(int? PlazoDiasHabiles);
-
+// RF-20: la Secretaria notifica la devolucion con observaciones. Sin plazo de subsanacion (cambio #52).
 public class RegistrarDevolucionCasoUso(
     IExpedienteRepositorio expedientes,
-    IConsultaConfiguracion configuracion,
     IUsuarioActual usuarioActual,
     IRelojSistema reloj)
 {
-    public async Task EjecutarAsync(ExpedienteId expedienteId, RegistrarDevolucionPeticion peticion, CancellationToken cancelacion = default)
+    public async Task EjecutarAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)
     {
         var expediente = await ObtenerExpedienteAsync.EjecutarAsync(expedientes, expedienteId, cancelacion);
-        var parametros = await configuracion.ObtenerParametrosAsync(cancelacion)
-            ?? throw new ExcepcionDominio("No hay parametros configurados.");
-
-        var dias = peticion.PlazoDiasHabiles ?? parametros.PlazoSubsanacionDiasHabiles;
-        var fechaLimite = CalculadoraDiasHabiles.Sumar(reloj.UtcAhora, dias);
-
-        expediente.RegistrarDevolucion(fechaLimite, usuarioActual.Id, reloj.UtcAhora);
+        expediente.RegistrarDevolucion(usuarioActual.Id, reloj.UtcAhora);
         await expedientes.GuardarCambiosAsync(cancelacion);
     }
 }
@@ -43,6 +35,7 @@ public class PresentarVersionCorregidaCasoUso(
         ExpedienteId expedienteId, Stream contenido, string nombreOriginal, Guid? docenteAlternativoId, CancellationToken cancelacion = default)
     {
         var expediente = await AdjuntarDocumentoCasoUso.ObtenerExpedientePropioAsync(expedientes, usuarioActual, expedienteId, cancelacion);
+        expediente.ExigirVersionCorregidaAdmitida();
 
         var comision = await ComisionDelTramite.ObtenerAsync(configuracion, cancelacion);
         UsuarioId? docenteAlternativo = docenteAlternativoId is { } idAlternativo ? new UsuarioId(idAlternativo) : null;

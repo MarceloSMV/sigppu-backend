@@ -17,7 +17,6 @@ public class ParametrosTramiteConfiguracion : IEntityTypeConfiguration<Parametro
             .ValueGeneratedNever();
 
         builder.Property(p => p.DuracionMinimaMeses).HasColumnName("duracion_minima_meses");
-        builder.Property(p => p.PlazoSubsanacionDiasHabiles).HasColumnName("plazo_subsanacion_dias_habiles");
         builder.Property(p => p.TamanoMaximoMb).HasColumnName("tamano_maximo_mb");
         builder.Property(p => p.CicloMinimo).HasColumnName("ciclo_minimo");
         builder.Property(p => p.CreditosMinimos).HasColumnName("creditos_minimos");

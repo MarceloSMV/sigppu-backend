@@ -96,12 +96,7 @@ public class HabilitacionEstudiantesCasosUso(
         foreach (var (practicante, datos) in habilitados)
         {
             await practicantes.AgregarAsync(practicante, cancelacion);
-            bandeja.Encolar(
-                practicante.Correo.Valor,
-                "SIGPPU: tu trámite de prácticas fue habilitado",
-                $"Hola, {datos.Nombres}. La Secretaría de la Escuela recibió tu FUTD y habilitó tu trámite de prácticas " +
-                "preprofesionales en SIGPPU.\n\nIngresa a SIGPPU y elige \"Registrarse\" con tu código de estudiante " +
-                $"({datos.Codigo}): te enviaremos un código de verificación a este correo para que crees tu contraseña.");
+            bandeja.Encolar(practicante.Correo.Valor, CorreosIdentidad.Habilitacion(datos.Nombres, datos.Codigo));
         }
 
         await practicantes.GuardarCambiosAsync(cancelacion);

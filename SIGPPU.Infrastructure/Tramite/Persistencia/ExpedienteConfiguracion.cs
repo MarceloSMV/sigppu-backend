@@ -159,11 +159,9 @@ public class ExpedienteConfiguracion : IEntityTypeConfiguration<Expediente>
             devoluciones.HasKey("id");
 
             devoluciones.Property(d => d.FechaNotificacion).HasColumnName("fecha_notificacion");
-            devoluciones.Property(d => d.FechaLimite).HasColumnName("fecha_limite");
             devoluciones.Property(d => d.NotificadaPorId)
                 .HasConversion(id => id.Valor, valor => new UsuarioId(valor))
                 .HasColumnName("notificada_por_id");
-            devoluciones.Property(d => d.AlertaVencimientoEnviada).HasColumnName("alerta_vencimiento_enviada").HasDefaultValue(false);
         });
 
         builder.OwnsOne(e => e.InformeAprobacion, aprobacion =>

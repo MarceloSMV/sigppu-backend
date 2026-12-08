@@ -6,7 +6,6 @@ namespace SIGPPU.Application.Configuracion;
 
 public record ConfigurarParametrosPeticion(
     int DuracionMinimaMeses,
-    int PlazoSubsanacionDiasHabiles,
     int TamanoMaximoMb,
     IReadOnlyList<TipoDocumento> RequisitosObligatorios,
     int CicloMinimo = 6,
@@ -19,7 +18,6 @@ public class ConfigurarParametrosCasoUso(IParametrosTramiteRepositorio parametro
     {
         var nuevos = ParametrosTramite.Registrar(
             peticion.DuracionMinimaMeses,
-            peticion.PlazoSubsanacionDiasHabiles,
             peticion.TamanoMaximoMb,
             peticion.RequisitosObligatorios,
             peticion.CicloMinimo,

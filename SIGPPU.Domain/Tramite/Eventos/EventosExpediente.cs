@@ -42,6 +42,11 @@ public sealed record ExpedienteDerivadoEvento(TransicionExpediente Transicion, U
 public sealed record ExpedienteAsignadoEvento(TransicionExpediente Transicion, UsuarioId EstudianteId, UsuarioId DocenteId)
     : EventoTransicionExpediente(Transicion, EstudianteId);
 
+// Cambio #49: el presidente retiro el expediente al docente asignado (que aun no lo evaluaba) y se lo entrego a otro.
+public sealed record ExpedienteReasignadoEvento(
+    TransicionExpediente Transicion, UsuarioId EstudianteId, UsuarioId DocenteAnteriorId, UsuarioId DocenteNuevoId, string Motivo)
+    : EventoTransicionExpediente(Transicion, EstudianteId);
+
 // RF-21, RN-08: el estudiante presento la version corregida y el expediente volvio a un docente.
 public sealed record VersionCorregidaPresentadaEvento(
     TransicionExpediente Transicion, UsuarioId EstudianteId, UsuarioId DocenteId, int NumeroEntrega)
@@ -68,10 +73,8 @@ public sealed record RecojoConstanciaNotificadoEvento(TransicionExpediente Trans
     : EventoTransicionExpediente(Transicion, EstudianteId);
 
 // RF-20: Secretaria notifico la devolucion con observaciones (no cambia el estado: sigue Observado).
+// DocenteEvaluadorId: a quien volvera la version corregida; el correo se lo dice al estudiante (cambio #49).
 public sealed record DevolucionRegistradaEvento(
-    ExpedienteId ExpedienteId, UsuarioId EstudianteId, DateTime FechaUtc, DateTime FechaLimite, UsuarioId UsuarioId)
-    : EventoExpediente(ExpedienteId, EstudianteId, FechaUtc);
-
-// RN-11: vencio el plazo referencial de subsanacion (solo alerta; no cambia el estado).
-public sealed record PlazoSubsanacionVencidoEvento(ExpedienteId ExpedienteId, UsuarioId EstudianteId, DateTime FechaUtc)
+    ExpedienteId ExpedienteId, UsuarioId EstudianteId, DateTime FechaUtc, UsuarioId UsuarioId,
+    UsuarioId? DocenteEvaluadorId = null)
     : EventoExpediente(ExpedienteId, EstudianteId, FechaUtc);

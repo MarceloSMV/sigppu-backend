@@ -28,6 +28,9 @@ public class R2AlmacenArchivos(IAmazonS3 cliente, string bucket) : IAlmacenArchi
             BucketName = bucket,
             Key = clave,
             InputStream = contenido,
+            // R2 no admite la firma por fragmentos (streaming SigV4) del SDK de AWS: responde 501.
+            UseChunkEncoding = false,
+            DisablePayloadSigning = true,
         }, cancelacion);
     }
 

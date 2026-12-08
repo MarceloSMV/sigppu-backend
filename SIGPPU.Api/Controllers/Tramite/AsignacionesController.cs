@@ -9,6 +9,7 @@ namespace SIGPPU.Api.Controllers.Tramite;
 [Authorize(Roles = "Presidente")]
 public class AsignacionesController(
     AsignarExpedienteCasoUso asignar,
+    ReasignarDocenteCasoUso reasignar,
     ConsultarCargaDocenteCasoUso cargaDocente,
     ProponerAsignacionCasoUso proponer,
     ClasificarInformeCasoUso clasificar,
@@ -62,6 +63,14 @@ public class AsignacionesController(
     public async Task<IActionResult> Asignar(Guid expedienteId, AsignarPeticion peticion, CancellationToken cancelacion)
     {
         await asignar.EjecutarAsync(new ExpedienteId(expedienteId), peticion, cancelacion);
+        return Ok();
+    }
+
+    // Cambio #49: retirar el expediente al docente asignado y entregarlo a otro (solo en Asignado; si no, 409).
+    [HttpPost("api/expedientes/{expedienteId}/reasignacion")]
+    public async Task<IActionResult> Reasignar(Guid expedienteId, ReasignarPeticion peticion, CancellationToken cancelacion)
+    {
+        await reasignar.EjecutarAsync(new ExpedienteId(expedienteId), peticion, cancelacion);
         return Ok();
     }
 }

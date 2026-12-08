@@ -13,9 +13,9 @@ public class DevolucionesController(
 {
     [HttpPost("api/expedientes/{expedienteId}/devoluciones")]
     [Authorize(Roles = "Secretaria")]
-    public async Task<IActionResult> Registrar(Guid expedienteId, RegistrarDevolucionPeticion? peticion, CancellationToken cancelacion)
+    public async Task<IActionResult> Registrar(Guid expedienteId, CancellationToken cancelacion)
     {
-        await registrar.EjecutarAsync(new ExpedienteId(expedienteId), peticion ?? new RegistrarDevolucionPeticion(null), cancelacion);
+        await registrar.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion);
         return Ok();
     }
 

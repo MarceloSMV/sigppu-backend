@@ -34,6 +34,40 @@ public class AsignarExpedienteCasoUso(
     }
 }
 
+public record ReasignarPeticion(Guid DocenteId, string Motivo);
+
+// Cambio #49: el presidente retira el expediente al docente que lo tiene pendiente y se lo entrega a otro. El avance
+// que el docente anterior guardo (borrador) se borra en la misma transaccion: el nuevo empieza con el formulario vacio.
+public class ReasignarDocenteCasoUso(
+    IExpedienteRepositorio expedientes,
+    IBorradorEvaluacionRepositorio borradores,
+    IConsultaConfiguracion configuracion,
+    IConsultaUsuarios usuarios,
+    IUsuarioActual usuarioActual,
+    IRelojSistema reloj)
+{
+    public async Task EjecutarAsync(ExpedienteId expedienteId, ReasignarPeticion peticion, CancellationToken cancelacion = default)
+    {
+        var expediente = await ObtenerExpedienteAsync.EjecutarAsync(expedientes, expedienteId, cancelacion);
+        var comision = await ComisionDelTramite.ObtenerAsync(configuracion, cancelacion);
+        var docenteNuevoId = new UsuarioId(peticion.DocenteId);
+        var motivo = peticion.Motivo?.Trim() ?? string.Empty;
+
+        // Historial (solo Secretaria y presidente): quien lo tenia, quien lo recibe y por que.
+        var anterior = expediente.DocenteAsignadoId is { } id ? (await usuarios.ObtenerAsync(id, cancelacion))?.Nombres : null;
+        var nuevo = (await usuarios.ObtenerAsync(docenteNuevoId, cancelacion))?.Nombres;
+        var detalle = $"{anterior ?? "(docente anterior)"} → {nuevo ?? "(docente nuevo)"}. Motivo: {motivo}";
+
+        var docenteAnteriorId = expediente.Reasignar(docenteNuevoId, comision, motivo, detalle, usuarioActual.Id, reloj.UtcAhora);
+        if (await borradores.BuscarAsync(expedienteId, docenteAnteriorId, cancelacion) is { } borrador)
+        {
+            borradores.Eliminar(borrador);
+        }
+
+        await expedientes.GuardarCambiosAsync(cancelacion);
+    }
+}
+
 public class ConsultarCargaDocenteCasoUso(IExpedienteRepositorio expedientes, IConsultaConfiguracion configuracion, IConsultaUsuarios usuarios)
 {
     public async Task<IReadOnlyList<CargaDocenteDto>> EjecutarAsync(CancellationToken cancelacion = default)

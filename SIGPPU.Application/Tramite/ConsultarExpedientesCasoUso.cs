@@ -9,6 +9,12 @@ namespace SIGPPU.Application.Tramite;
 
 public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUsuarioActual usuarioActual, IConsultaUsuarios usuarios)
 {
+    // Cambio #47: el estudiante no ve el resultado de la comision hasta que la Secretaria le notifica la devolucion.
+    private EstadoExpediente EstadoVisible(Expediente expediente) =>
+        ResultadoAunNoNotificado.OcultarAlEstudiante(expediente, usuarioActual.Rol)
+            ? EstadoExpediente.EnVerificacionPresidente
+            : expediente.Estado;
+
     public async Task<IReadOnlyList<ExpedienteResumenDto>> ListarVisiblesAsync(CancellationToken cancelacion = default)
     {
         var visibles = usuarioActual.Rol switch
@@ -37,7 +43,7 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
 
         return visibles
             .Select(e => new ExpedienteResumenDto(
-                e.Id.Valor, e.Estado, e.EsReiterativo, e.FechaRegistro, e.FechaPresentacion,
+                e.Id.Valor, EstadoVisible(e), e.EsReiterativo, e.FechaRegistro, e.FechaPresentacion,
                 estudiantes[e.EstudianteId]?.Codigo, estudiantes[e.EstudianteId]?.Nombres, e.DevolucionPorNotificar))
             .ToList();
     }
@@ -62,9 +68,11 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
         }
 
         var estudiante = await usuarios.ObtenerAsync(expediente.EstudianteId, cancelacion);
+        var docenteVisible = DocenteVisible(expediente);
+        var docente = docenteVisible is { } docenteId ? await usuarios.ObtenerAsync(docenteId, cancelacion) : null;
         return new ExpedienteDetalleDto(
             expediente.Id.Valor,
-            expediente.Estado,
+            EstadoVisible(expediente),
             expediente.EsReiterativo,
             expediente.FechaRegistro,
             expediente.FechaPresentacion,
@@ -72,6 +80,28 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
             expediente.Informe?.Numero ?? 0,
             estudiante?.Codigo,
             estudiante?.Nombres,
-            expediente.DevolucionPorNotificar);
+            expediente.DevolucionPorNotificar,
+            usuarioActual.Rol == Rol.Estudiante ? null : docenteVisible?.Valor,
+            docente?.Nombres);
     }
+
+    // Cambio #49: la Secretaria y el presidente siempre ven al docente evaluador (el presidente lo necesita para
+    // reasignar). El estudiante lo ve solo mientras corrige tras la notificacion de la devolucion: es a quien volvera su
+    // version corregida. El docente no lo necesita (es el mismo).
+    private UsuarioId? DocenteVisible(Expediente expediente) => usuarioActual.Rol switch
+    {
+        Rol.Secretaria or Rol.Presidente => expediente.DocenteAsignadoId,
+        Rol.Estudiante when expediente.Estado == EstadoExpediente.Observado && !expediente.DevolucionPorNotificar =>
+            expediente.DocenteAsignadoId,
+        _ => null,
+    };
+}
+
+// Mientras la Secretaria no notifica la devolucion (Observado con la devolucion por notificar), el estudiante sigue
+// viendo su expediente en verificacion por la comision: sin el estado Observado ni su registro en el historial
+// (cambio #47). Las observaciones tampoco le llegan (EvaluacionesVisibles).
+internal static class ResultadoAunNoNotificado
+{
+    public static bool OcultarAlEstudiante(Expediente expediente, Rol rol) =>
+        rol == Rol.Estudiante && expediente.Estado == EstadoExpediente.Observado && expediente.DevolucionPorNotificar;
 }

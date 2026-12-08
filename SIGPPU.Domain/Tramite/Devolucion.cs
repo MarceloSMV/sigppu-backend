@@ -11,22 +11,16 @@ public readonly record struct DevolucionId(Guid Valor)
 public sealed class Devolucion : EntidadBase<DevolucionId>
 {
     public DateTime FechaNotificacion { get; private set; }
-    public DateTime FechaLimite { get; private set; }
     public UsuarioId NotificadaPorId { get; private set; }
-    public bool AlertaVencimientoEnviada { get; private set; }
 
     private Devolucion()
     {
     }
 
-    public static Devolucion Crear(DateTime fechaNotificacion, DateTime fechaLimite, UsuarioId notificadaPorId) => new()
+    public static Devolucion Crear(DateTime fechaNotificacion, UsuarioId notificadaPorId) => new()
     {
         Id = DevolucionId.Nuevo(),
         FechaNotificacion = fechaNotificacion,
-        FechaLimite = fechaLimite,
         NotificadaPorId = notificadaPorId,
-        AlertaVencimientoEnviada = false,
     };
-
-    public void MarcarAlertaVencimientoEnviada() => AlertaVencimientoEnviada = true;
 }

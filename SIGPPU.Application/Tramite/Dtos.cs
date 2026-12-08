@@ -31,4 +31,6 @@ public record ExpedienteDetalleDto(
     int EntregaInforme,
     string? EstudianteCodigo,
     string? EstudianteNombre,
-    bool DevolucionPorNotificar = false);
+    bool DevolucionPorNotificar = false,
+    Guid? DocenteEvaluadorId = null,
+    string? DocenteEvaluadorNombre = null);
