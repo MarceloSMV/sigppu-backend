@@ -4,7 +4,6 @@ using SIGPPU.Application.Identidad;
 
 namespace SIGPPU.Api.Controllers.Identidad;
 
-// Panel de habilitacion de la Secretaria de la Escuela (cambio #46): busca en el padron y habilita el tramite.
 [ApiController]
 [Route("api/identidad/habilitaciones")]
 [Authorize(Roles = "Secretaria")]

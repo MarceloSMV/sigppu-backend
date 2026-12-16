@@ -46,7 +46,6 @@ public class VerificarCodigoCasoUso(
             throw new ExcepcionDominio("El codigo de verificacion es incorrecto.");
         }
 
-        // Vencido o agotado: se genera otro, salvo que ya se llego al limite (RN-19, lo decide el agregado).
         var codigoPlano = CodigosAleatorios.SeisDigitos();
         if (estudiante.SolicitarNuevoCodigo(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora) is null)
         {

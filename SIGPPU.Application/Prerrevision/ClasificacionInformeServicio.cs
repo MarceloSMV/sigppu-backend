@@ -20,7 +20,6 @@ public class ClasificacionInformeServicio(
     // Codigo de reserva del catalogo (Configuracion lo siembra); se repite aqui para no depender de sus entidades.
     private const string CodigoOtro = "OTRO";
 
-    // Lo que se envia a la IA: el inicio del informe sin caratula (introduccion, empresa, actividades), anonimizado (RN-16).
     private const int MaximoCaracteres = 6000;
 
     public async Task<ClasificacionInformeDto> ClasificarAsync(
@@ -38,7 +37,6 @@ public class ClasificacionInformeServicio(
             texto = extractor.ExtraerDespuesDeCaratula(contenido);
         }
 
-        // Sin titulos de nivel 1 no se separa la caratula: no se envia nada a la IA (RN-16, cambio #57).
         if (string.IsNullOrWhiteSpace(texto))
         {
             throw new ExcepcionDominio(
@@ -62,7 +60,6 @@ public class ClasificacionInformeServicio(
                 "La clasificacion con IA no esta disponible; elige el area manualmente o asigna segun la carga.", excepcion);
         }
 
-        // Salida estandarizada: un codigo que no este en el catalogo se toma como OTRO; nunca se guarda un valor inventado.
         var codigos = areas.Select(a => a.Codigo).ToHashSet();
         var principal = Validar(propuesta.AreaPrincipal, codigos) ?? CodigoOtro;
         var secundaria = Validar(propuesta.AreaSecundaria, codigos);
@@ -72,7 +69,6 @@ public class ClasificacionInformeServicio(
         }
 
         await clasificaciones.EliminarPorVersionAsync(versionId, cancelacion);
-        // Si la IA no encontro un area del catalogo, su propuesta de area nueva queda como sugerencia para el presidente.
         var clasificacion = ClasificacionInforme.DeIA(
             versionId, principal, secundaria, Recortar(propuesta.Justificacion), reloj.UtcAhora,
             Recortar(propuesta.AreaNuevaNombre, 80), Recortar(propuesta.AreaNuevaDescripcion, 300));
@@ -102,7 +98,6 @@ public class ClasificacionInformeServicio(
         var clasificacion = await clasificaciones.BuscarPorVersionAsync(versionId, cancelacion);
         if (clasificacion is null)
         {
-            // El presidente puede clasificar sin IA (por ejemplo, si el servicio no respondio).
             clasificacion = ClasificacionInforme.DeIA(versionId, principal, secundaria, null, reloj.UtcAhora);
             await clasificaciones.AgregarAsync(clasificacion, cancelacion);
         }

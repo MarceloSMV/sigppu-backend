@@ -23,7 +23,6 @@ public class ArchivosController(VerArchivoExpedienteCasoUso ver) : ControllerBas
         return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
     }
 
-    // Memorandum de derivacion (cambio #59): Secretaria, presidente y docente.
     [HttpGet("api/expedientes/{expedienteId}/memorandum/archivo")]
     [Authorize(Roles = "Secretaria,Presidente,Docente")]
     public async Task<IActionResult> Memorandum(Guid expedienteId, CancellationToken cancelacion)

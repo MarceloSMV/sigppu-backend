@@ -19,8 +19,6 @@ public record DocenteSugeridoDto(
 
 public record SugerenciaDocentesDto(ClasificacionInformeDto? Clasificacion, IReadOnlyList<DocenteSugeridoDto> Docentes);
 
-// Innovacion (cambio #29): la IA solo clasifica el informe en un area del catalogo; el orden de los docentes lo da
-// el servicio de dominio OrdenSugerenciaDocentes. El presidente decide (RN-07, regla de oro 7).
 internal static class ExpedientePorAsignar
 {
     public static async Task<VersionInforme> ObtenerInformeAsync(
@@ -37,8 +35,6 @@ public class ClasificarInformeCasoUso(IExpedienteRepositorio expedientes, IServi
     }
 }
 
-// El presidente acepta crear el area que sugirio la IA (o una con el nombre que el escriba): se agrega al catalogo y el
-// informe queda clasificado en ella, conservando el area secundaria si la habia (cambio #38).
 public class CrearAreaYClasificarInformeCasoUso(
     IExpedienteRepositorio expedientes, IGestionAreasEspecializacion gestionAreas, IServicioClasificacionInforme clasificacion)
 {

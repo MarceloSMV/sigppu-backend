@@ -11,8 +11,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Las cuentas de estudiantes pasan a identidad.practicantes y los datos academicos al padron de la universidad
-            // (cambio #37). Las cuentas anteriores no se migran: sus codigos de verificacion quedarian huerfanos.
             migrationBuilder.Sql("DELETE FROM identidad.codigos_verificacion;");
 
             migrationBuilder.DropForeignKey(

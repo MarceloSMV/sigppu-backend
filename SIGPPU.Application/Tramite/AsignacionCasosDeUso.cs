@@ -36,8 +36,6 @@ public class AsignarExpedienteCasoUso(
 
 public record ReasignarPeticion(Guid DocenteId, string Motivo);
 
-// Cambio #49: el presidente retira el expediente al docente que lo tiene pendiente y se lo entrega a otro. El avance
-// que el docente anterior guardo (borrador) se borra en la misma transaccion: el nuevo empieza con el formulario vacio.
 public class ReasignarDocenteCasoUso(
     IExpedienteRepositorio expedientes,
     IBorradorEvaluacionRepositorio borradores,
@@ -53,7 +51,6 @@ public class ReasignarDocenteCasoUso(
         var docenteNuevoId = new UsuarioId(peticion.DocenteId);
         var motivo = peticion.Motivo?.Trim() ?? string.Empty;
 
-        // Historial (solo Secretaria y presidente): quien lo tenia, quien lo recibe y por que.
         var anterior = expediente.DocenteAsignadoId is { } id ? (await usuarios.ObtenerAsync(id, cancelacion))?.Nombres : null;
         var nuevo = (await usuarios.ObtenerAsync(docenteNuevoId, cancelacion))?.Nombres;
         var detalle = $"{anterior ?? "(docente anterior)"} → {nuevo ?? "(docente nuevo)"}. Motivo: {motivo}";

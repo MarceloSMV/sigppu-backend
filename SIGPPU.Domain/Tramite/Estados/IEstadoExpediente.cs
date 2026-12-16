@@ -7,14 +7,12 @@ public interface IEstadoExpediente
 {
     EstadoExpediente Nombre { get; }
 
-    // Expediente y presentacion (RF-07 a RF-09)
     EstadoExpediente EditarArchivos();
 
     EstadoExpediente SolicitarPrerrevision();
 
     EstadoExpediente Enviar();
 
-    // Recepcion y derivacion (RF-13, RF-14). Aceptar devuelve el camino completo de estados (cada paso queda en trazabilidad).
     EstadoExpediente DevolverPorIncompleto();
 
     EstadoExpediente Recibir();
@@ -22,15 +20,12 @@ public interface IEstadoExpediente
 
     IReadOnlyList<EstadoExpediente> Aceptar();
 
-    // Asignacion (RF-15, RF-16). Solo mientras espera asignacion se clasifica el informe con IA (cambio #29).
     bool EsperaAsignacion { get; }
 
     EstadoExpediente Asignar();
 
-    // Cambio #49: retirar el expediente al docente que lo tiene pendiente y entregarlo a otro.
     EstadoExpediente Reasignar();
 
-    // Evaluacion y verificacion (RF-17 a RF-19)
     EstadoExpediente SolicitarSugerenciaEvaluacion();
 
     EstadoExpediente EmitirInformeEvaluacion();
@@ -41,7 +36,6 @@ public interface IEstadoExpediente
 
     EstadoExpediente Aprobar();
 
-    // Observaciones y constancia (RF-20 a RF-22)
     EstadoExpediente GestionarDevolucion();
 
     EstadoExpediente PresentarVersionCorregida();

@@ -1,6 +1,5 @@
 namespace SIGPPU.Domain.Comun;
 
-// Contrato no generico para que la unidad de trabajo recoja los eventos de cualquier agregado.
 public interface IPublicaEventosDominio
 {
     IReadOnlyList<EventoDominio> EventosDominio { get; }

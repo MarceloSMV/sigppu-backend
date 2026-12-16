@@ -7,10 +7,6 @@ public readonly record struct AreaEspecializacionId(Guid Valor)
     public static AreaEspecializacionId Nuevo() => new(Guid.NewGuid());
 }
 
-// Catalogo de areas de especializacion (lista interna estandarizada). La IA clasifica cada informe en una de estas
-// areas y cada docente declara las suyas; al cruzar codigos con codigos la coincidencia es exacta. Lo administra el
-// presidente de la comision: puede agregar, editar y desactivar areas, nunca borrarlas, porque docentes e informes ya
-// clasificados las referencian por codigo. OTRO siempre existe y no se desactiva (cambio #38).
 public class AreaEspecializacion : RaizAgregado<AreaEspecializacionId>
 {
     public const string CodigoOtro = "OTRO";
@@ -49,7 +45,6 @@ public class AreaEspecializacion : RaizAgregado<AreaEspecializacionId>
 
     public static string NormalizarCodigo(string codigo) => codigo.Trim().ToUpperInvariant();
 
-    // Codigo estable a partir del nombre: "Inteligencia artificial" -> INTELIGENCIA_ARTIFICIAL.
     public static string CodigoDesdeNombre(string nombre)
     {
         var sinTildes = new string(nombre.Trim().Normalize(System.Text.NormalizationForm.FormD)

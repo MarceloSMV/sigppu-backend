@@ -12,10 +12,6 @@ public enum CoincidenciaArea
     Principal,
 }
 
-// Servicio de dominio (cambio #29): regla determinista del ranking. 2 puntos si el docente tiene el area principal,
-// 1 si solo la secundaria, 0 si ninguna; a igual puntaje gana el de menor carga y luego el orden alfabetico. Un docente
-// con ambas areas no suma 3: lo que importa es la principal, asi la carga sigue repartiendose. Sin clasificacion, el
-// orden es solo por carga. La IA solo clasifica; el presidente decide (RN-07, regla de oro 7).
 public static class OrdenSugerenciaDocentes
 {
     public static IReadOnlyList<(CandidatoDocente Candidato, CoincidenciaArea Coincidencia)> Ordenar(

@@ -20,13 +20,10 @@ public class SmtpOpciones
 
     public string ContrasenaAplicacion { get; set; } = string.Empty;
 
-    // Cambio #48: nombre visible del remitente (la direccion sigue siendo la cuenta institucional unica).
     public string NombreRemitente { get; set; } = "SIGPPU · Escuela de Ingeniería de Sistemas";
 
-    // Direccion publica del sistema (frontend). Los botones del correo la usan para formar enlaces completos.
     public string UrlSistema { get; set; } = "http://localhost:4200";
 
-    // Secretaria de la Escuela en Reply-To (o en copia con "Copia"), para que las respuestas le lleguen a ella.
     public string ModoSecretaria { get; set; } = "ReplyTo";
 
     public string CorreoSecretaria { get; set; } = string.Empty;
@@ -40,7 +37,6 @@ public class SmtpNotificador(IOptions<SmtpOpciones> opciones, ILogger<SmtpNotifi
     public async Task EnviarAsync(string destinatario, MensajeCorreo contenido, CancellationToken cancelacion = default)
     {
         var asunto = contenido.Asunto;
-        // RN-16: el log no incluye direcciones de correo, credenciales ni codigos (los asuntos no llevan codigos).
         _logger.LogInformation("SMTP: enviando '{Asunto}' via {Host}:{Puerto}", asunto, _opciones.Host, _opciones.Puerto);
 
         var mensaje = Construir(destinatario, contenido);

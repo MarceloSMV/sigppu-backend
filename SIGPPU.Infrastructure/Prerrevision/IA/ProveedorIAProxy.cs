@@ -7,11 +7,6 @@ using SIGPPU.Application.Prerrevision.Puertos;
 
 namespace SIGPPU.Infrastructure.Prerrevision.IA;
 
-// Proxy (patron Proxy) delante del proveedor real de IA. Quien usa IProveedorIA no sabe cual hay detras:
-// - elige el proveedor real por configuracion (IA:Proveedor) y lo crea recien al primer uso (proxy virtual);
-// - impone el tiempo limite y convierte cualquier falla en ExcepcionServicioNoDisponible (proxy de proteccion);
-// - registra en el log el proveedor y la duracion, nunca el contenido (RN-16).
-// Para agregar un proveedor nuevo basta un Adapter que implemente IProveedorIA y una linea de registro con su nombre.
 public class ProveedorIAProxy(IServiceProvider servicios, IOptions<IAOpciones> opciones, ILogger<ProveedorIAProxy> log) : IProveedorIA
 {
     private IProveedorIA? _real;

@@ -18,7 +18,7 @@ public sealed class CuentaEncontrada(CuentaUsuario cuenta, EslabonCuentas origen
     public Task GuardarCambiosAsync(CancellationToken cancelacion) => origen.GuardarCambiosAsync(cancelacion);
 }
 
-// Chain of Responsibility (cambio #53): practicantes -> docentes -> Secretaria. Cada eslabon busca en su repositorio
+// Chain of Responsibility: practicantes -> docentes -> Secretaria. Cada eslabon busca en su repositorio
 // y, si no encuentra la cuenta, pasa la busqueda al siguiente. Reemplaza los tres "if" repetidos en el inicio de
 // sesion, la recuperacion de contrasena y la consulta de usuarios; un tipo de cuenta nuevo es solo un eslabon nuevo.
 public abstract class EslabonCuentas
@@ -45,7 +45,6 @@ public abstract class EslabonCuentas
 
     protected abstract Task<CuentaUsuario?> BuscarAquiPorIdAsync(UsuarioId id, CancellationToken cancelacion);
 
-    // Codigo que se muestra en bandejas y correos (la Secretaria no muestra el suyo).
     public abstract string? CodigoVisible(CuentaUsuario cuenta);
 
     public abstract Task<string> NombreAsync(CuentaUsuario cuenta, CancellationToken cancelacion);
@@ -55,7 +54,6 @@ public abstract class EslabonCuentas
     public abstract Task GuardarCambiosAsync(CancellationToken cancelacion);
 }
 
-// El nombre del practicante se lee del padron de la universidad (fuente de los datos academicos, cambio #37).
 public sealed class EslabonPracticantes(IPracticanteRepositorio practicantes, IRepositorioEstudiantesUniversidad universidad) : EslabonCuentas
 {
     protected override async Task<CuentaUsuario?> BuscarAquiPorCodigoAsync(string codigo, CancellationToken cancelacion) =>
@@ -74,7 +72,6 @@ public sealed class EslabonPracticantes(IPracticanteRepositorio practicantes, IR
     public override Task GuardarCambiosAsync(CancellationToken cancelacion) => practicantes.GuardarCambiosAsync(cancelacion);
 }
 
-// El rol Presidente no es fijo: lo tiene el docente que preside la comision vigente (D-22).
 public sealed class EslabonDocentes(IDocenteRepositorio docentes, IConsultaConfiguracion configuracion) : EslabonCuentas
 {
     protected override async Task<CuentaUsuario?> BuscarAquiPorCodigoAsync(string codigo, CancellationToken cancelacion) =>

@@ -14,7 +14,6 @@ public readonly record struct PuntoBorradorId(Guid Valor)
     public static PuntoBorradorId Nuevo() => new(Guid.NewGuid());
 }
 
-// Respuesta a medias de un punto: puede no tener resultado todavia ni cumplir RN-09 (eso se exige al emitir).
 public sealed class PuntoBorrador : EntidadBase<PuntoBorradorId>
 {
     public PuntoEstructuraId PuntoEstructuraId { get; private set; }
@@ -38,8 +37,6 @@ public sealed class PuntoBorrador : EntidadBase<PuntoBorradorId>
         };
 }
 
-// Progreso guardado de la evaluacion de un docente sobre un expediente (cambio #42). No es el informe de evaluacion:
-// no cambia el estado del tramite ni lo ve nadie mas; desaparece al emitir el informe. Uno por docente y expediente.
 public sealed class BorradorEvaluacion : RaizAgregado<BorradorEvaluacionId>
 {
     private readonly List<PuntoBorrador> _puntos = [];

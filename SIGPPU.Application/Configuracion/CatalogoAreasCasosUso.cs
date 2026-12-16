@@ -11,10 +11,8 @@ public record GuardarAreaPeticion(string Nombre, string? Descripcion);
 
 public record CambiarEstadoAreaPeticion(bool Activa);
 
-// Catalogo de areas de especializacion administrado por el presidente de la comision (cambio #38).
 internal static class CatalogoAreas
 {
-    // OTRO siempre al final, para que la lista se lea "areas concretas y, si ninguna, Otro".
     public static IEnumerable<AreaEspecializacion> Ordenar(IEnumerable<AreaEspecializacion> areas) =>
         areas.OrderBy(a => a.EsOtro).ThenBy(a => a.Orden).ThenBy(a => a.Nombre);
 

@@ -28,8 +28,6 @@ public class RecepcionController(
         return Ok();
     }
 
-    // Secretaria acepta el expediente completo: queda recepcionado y derivado al presidente de la comision, con el
-    // memorandum de derivacion en PDF (multipart, cambio #59).
     [HttpPost("aceptacion")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> Aceptar(Guid expedienteId, IFormFile? memorandum, CancellationToken cancelacion)

@@ -2,7 +2,6 @@ using SIGPPU.Domain.Comun;
 
 namespace SIGPPU.Domain.Identidad;
 
-// Cuenta de un estudiante en SIGPPU (rol de acceso: Estudiante).
 public sealed class Practicante : CuentaUsuario
 {
     private readonly List<CodigoVerificacion> _codigosVerificacion = [];
@@ -14,10 +13,8 @@ public sealed class Practicante : CuentaUsuario
     public DateTime FechaRegistro { get; private set; }
     public EstadoCuenta EstadoCuenta { get; private set; }
     public bool Activo { get; private set; } = true;
-    // Habilitacion del tramite por la Secretaria (cambio #46). Nulas en cuentas anteriores a ese cambio.
     public DateTime? FechaHabilitacion { get; private set; }
     public UsuarioId? HabilitadoPorId { get; private set; }
-    // Ya creo su contrasena (completo el registro).
     public bool EstaRegistrado => HashContrasena is not null;
     public IReadOnlyList<CodigoVerificacion> CodigosVerificacion => _codigosVerificacion;
 
@@ -25,10 +22,6 @@ public sealed class Practicante : CuentaUsuario
     {
     }
 
-    // Cambio #46: la Secretaria de la Escuela recibe el FUTD del estudiante y lo habilita. Se crea su registro en SIGPPU
-    // (relacion 1:1 por codigo con el padron de la universidad, cambio #37) sin contrasena: recien con esto puede
-    // registrarse. Los datos academicos viven en el padron; aqui queda la evidencia de elegibilidad del momento de la
-    // habilitacion (RN-17) y el correo al que SIGPPU notifica. Solo se habilita a quien cumple RN-17 (cambio #53).
     public static Practicante Habilitar(
         string codigoEstudiante, DatosAcademicos datos, RequisitosElegibilidad requisitos, UsuarioId habilitadoPorId, DateTime ahoraUtc)
     {
@@ -78,14 +71,13 @@ public sealed class Practicante : CuentaUsuario
 
     public override string CodigoAcceso => CodigoEstudiante;
 
-    // Solo con el registro completo (contrasena creada y cuenta activa).
     public override bool PuedeIniciarSesion => EstadoCuenta == EstadoCuenta.Activa;
 
     protected override string? HashContrasenaVigente => HashContrasena;
 
     protected override void AsignarHashContrasena(string hash) => HashContrasena = hash;
 
-    // Gancho del Template Method: a la cuenta bloqueada se le explica el motivo (RN-19).
+    // Gancho del Template Method: a la cuenta bloqueada se le explica el motivo.
     protected override void ValidarEstadoParaAcceso()
     {
         if (EstadoCuenta == EstadoCuenta.Bloqueada)
@@ -94,8 +86,6 @@ public sealed class Practicante : CuentaUsuario
         }
     }
 
-    // El estudiante habilitado empieza su registro: se actualiza el correo con el del padron (por si cambio desde la
-    // habilitacion) y la cuenta pasa a esperar la verificacion del codigo.
     public void IniciarRegistro(string correoActual)
     {
         if (EstadoCuenta != EstadoCuenta.Habilitada)
@@ -107,8 +97,6 @@ public sealed class Practicante : CuentaUsuario
         EstadoCuenta = EstadoCuenta.PendienteVerificacion;
     }
 
-    // RN-19: genera el codigo con la vigencia de la politica. Lo usan tambien el desbloqueo y la confirmacion de acceso,
-    // que reactivan la cuenta y entregan un codigo nuevo aunque ya se haya llegado al limite.
     public CodigoVerificacion GenerarCodigoVerificacion(string codigoHash, DateTime ahoraUtc)
     {
         var generacion = _codigosVerificacion.Count + 1;
@@ -117,8 +105,6 @@ public sealed class Practicante : CuentaUsuario
         return codigo;
     }
 
-    // RN-19: pide otro codigo durante el registro. Al llegar al limite de generaciones la cuenta se bloquea y no se
-    // genera ninguno (devuelve null): el caso de uso guarda el bloqueo y envia la alerta de seguridad.
     public CodigoVerificacion? SolicitarNuevoCodigo(string codigoHash, DateTime ahoraUtc)
     {
         if (_codigosVerificacion.Count >= PoliticaCodigoVerificacion.LimiteGeneraciones)
@@ -146,7 +132,6 @@ public sealed class Practicante : CuentaUsuario
 
         if (comparador(actual.CodigoHash, codigoIngresado))
         {
-            // La cuenta se activa al crear la contrasena (CompletarRegistro), no al verificar el codigo.
             actual.MarcarVerificado(ahoraUtc);
             return ResultadoVerificacionCodigo.Correcto;
         }
@@ -175,7 +160,6 @@ public sealed class Practicante : CuentaUsuario
 
     public int GeneracionActual() => _codigosVerificacion.Count;
 
-    // Solo se bloquea una cuenta en registro (por agotar los codigos, RN-19); una cuenta activa no.
     public void Bloquear()
     {
         if (EstadoCuenta == EstadoCuenta.Activa)
@@ -186,7 +170,6 @@ public sealed class Practicante : CuentaUsuario
         EstadoCuenta = EstadoCuenta.Bloqueada;
     }
 
-    // Desbloqueo o confirmacion de acceso: la cuenta bloqueada vuelve a esperar la verificacion del codigo.
     public void Reactivar()
     {
         if (EstadoCuenta != EstadoCuenta.Bloqueada)

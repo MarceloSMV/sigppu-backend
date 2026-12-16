@@ -5,6 +5,8 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Api.Controllers.Tramite;
 
+public record EnvioExpedientePeticion(bool ConfirmaFormato);
+
 [ApiController]
 [Route("api/expedientes")]
 [Authorize]
@@ -17,7 +19,6 @@ public class ExpedientesController(
     [Authorize(Roles = "Estudiante")]
     public async Task<IActionResult> Registrar(CancellationToken cancelacion)
     {
-        // Cambio #30: sin cuerpo; el expediente se abre para el estudiante autenticado y pasa directo a la carga de documentos.
         var id = await registrar.EjecutarAsync(cancelacion);
         return CreatedAtAction(nameof(ConsultarUno), new { id = id.Valor }, new { id = id.Valor });
     }
@@ -38,9 +39,9 @@ public class ExpedientesController(
 
     [HttpPost("{id}/envio")]
     [Authorize(Roles = "Estudiante")]
-    public async Task<IActionResult> Enviar(Guid id, CancellationToken cancelacion)
+    public async Task<IActionResult> Enviar(Guid id, EnvioExpedientePeticion peticion, CancellationToken cancelacion)
     {
-        await enviar.EjecutarAsync(new ExpedienteId(id), cancelacion);
+        await enviar.EjecutarAsync(new ExpedienteId(id), peticion.ConfirmaFormato, cancelacion);
         return Ok();
     }
 }

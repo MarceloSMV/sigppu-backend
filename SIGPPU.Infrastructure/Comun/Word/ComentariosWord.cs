@@ -4,8 +4,6 @@ using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace SIGPPU.Infrastructure.Comun.Word;
 
-// Comentarios de Word (los globos del margen) sobre un parrafo. Lo usan la prerrevision (errores de formato) y el
-// tramite (observaciones de la comision).
 internal static class ComentariosWord
 {
     public static Comments Obtener(MainDocumentPart principal)

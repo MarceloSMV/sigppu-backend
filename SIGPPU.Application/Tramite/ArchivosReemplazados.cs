@@ -4,9 +4,6 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// D-28: al reemplazar un archivo del expediente, el anterior se borra del almacenamiento (R2 o local).
-// Se ejecuta despues de confirmar la transaccion; si el borrado falla, el tramite no se revierte
-// (el archivo huerfano no es visible para nadie porque ya no esta referenciado en la base de datos).
 internal static class ArchivosReemplazados
 {
     public static async Task EliminarAsync(IAlmacenArchivos almacen, string? claveArchivo, CancellationToken cancelacion)

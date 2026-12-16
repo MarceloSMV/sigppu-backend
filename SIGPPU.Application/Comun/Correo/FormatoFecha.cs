@@ -12,10 +12,8 @@ public static class FormatoFecha
     public static DateTime ALima(DateTime fecha) =>
         fecha.Kind == DateTimeKind.Local ? fecha : fecha.AddHours(-5);
 
-    // 07/12/2026
     public static string Corta(DateTime fecha) => ALima(fecha).ToString(@"dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
 
-    // lunes 14 de diciembre de 2026
     public static string Larga(DateTime fecha)
     {
         var lima = ALima(fecha);

@@ -6,9 +6,6 @@ using SIGPPU.Infrastructure.Comun.Word;
 
 namespace SIGPPU.Infrastructure.Prerrevision.Reglas;
 
-// Cambio #57: formato de la caratula segun la guia. Arriba, el logo de la universidad centrado; el texto (universidad,
-// facultad, escuela, titulo del informe, lugar y anio) centrado; y los datos ("Estudiante: ...", "Codigo: ...") a la
-// izquierda. La caratula es lo anterior al primer titulo de nivel 1. Parametros: {"logo": true, "datosIzquierda": true}.
 internal sealed partial class ReglaCaratula : ReglaBase
 {
     public override string Tipo => "Caratula";
@@ -70,7 +67,6 @@ internal sealed partial class ReglaCaratula : ReglaBase
         }
     }
 
-    // Un dato es una linea "Etiqueta: valor" (Estudiante: ..., Código: ..., Asesor: ...).
     private static bool EsDato(string texto) => Dato().IsMatch(texto.Trim());
 
     private static bool Booleano(JsonElement parametros, string nombre) =>

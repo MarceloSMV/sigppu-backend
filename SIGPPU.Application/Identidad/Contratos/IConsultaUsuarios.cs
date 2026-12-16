@@ -8,6 +8,5 @@ public interface IConsultaUsuarios
 {
     Task<UsuarioResumenDto?> ObtenerAsync(UsuarioId id, CancellationToken cancelacion = default);
 
-    // Correos de las cuentas activas de la Secretaria de la Escuela (avisos del tramite que le tocan, cambio #39).
     Task<IReadOnlyList<string>> CorreosSecretariaAsync(CancellationToken cancelacion = default);
 }

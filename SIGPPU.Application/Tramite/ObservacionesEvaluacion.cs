@@ -18,7 +18,6 @@ public record ResultadoPuntoEvaluadoDto(
     bool AsistidoPorIA,
     RevisionIAPunto RevisionIA = RevisionIAPunto.Seccion);
 
-// Numero: orden de emision (1 = la primera evaluacion del expediente).
 public record InformeEvaluacionDto(
     Guid Id,
     int Numero,
@@ -29,13 +28,9 @@ public record InformeEvaluacionDto(
     string? MotivoDevolucion,
     DateTime? FechaVerificacion,
     IReadOnlyList<ResultadoPuntoEvaluadoDto> Puntos,
-    // Informe del docente: de aprobacion (cambio #45) o de observaciones (cambio #55).
     string? InformeDocenteNombre = null,
     long? InformeDocenteTamanoBytes = null);
 
-// Que evaluaciones ve cada rol (RN-10 y RN-15). La comision y la Secretaria ven todas, tambien las que el presidente
-// devolvio al docente. El estudiante solo ve las verificadas por el presidente, y la ultima observada recien cuando
-// la Secretaria le notifico la devolucion: antes el resultado aun no le llega formalmente.
 internal static class EvaluacionesVisibles
 {
     public static IReadOnlyList<InformeEvaluacion> Para(Expediente expediente, Rol rol)
@@ -54,7 +49,6 @@ internal static class EvaluacionesVisibles
     }
 }
 
-// Informes de evaluacion del expediente con cada punto y el comentario del evaluador (cambios #41 y #43).
 public class ConsultarEvaluacionesCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaConfiguracion configuracion,
@@ -71,7 +65,6 @@ public class ConsultarEvaluacionesCasoUso(
             return [];
         }
 
-        // Puntos de todas las versiones de la guia: una evaluacion antigua cita los de la guia con la que se hizo.
         var puntos = (await configuracion.ObtenerPuntosEstructuraTodasLasGuiasAsync(cancelacion)).ToDictionary(p => p.Id.Valor);
         var docentes = new Dictionary<UsuarioId, string>();
         foreach (var docenteId in visibles.Select(i => i.DocenteId).Distinct())
@@ -111,10 +104,6 @@ public class ConsultarEvaluacionesCasoUso(
     }
 }
 
-// El informe vigente del estudiante con las observaciones de una evaluacion como comentarios de Word, en el titulo
-// de cada seccion observada (cambio #41). Sin evaluacionId se usa la mas reciente que el usuario puede ver y que
-// tenga puntos observados. Si el estudiante ya subio la version corregida, las observaciones anteriores se ponen
-// sobre ella: asi el docente comprueba que cada una se corrigio.
 public class InformeConObservacionesCasoUso(
     ConsultarEvaluacionesCasoUso consultar,
     IExpedienteRepositorio expedientes,

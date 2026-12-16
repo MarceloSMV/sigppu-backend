@@ -15,8 +15,6 @@ public partial class ExtractorTextoAnonimoOpenXml : IExtractorTextoAnonimo
         var cuerpo = documento.MainDocumentPart?.Document.Body
             ?? throw new InvalidOperationException("El documento .docx no tiene cuerpo.");
 
-        // RN-16: la caratula (lo anterior al primer titulo de nivel 1) nunca va a la IA. Si no se puede ubicar donde
-        // termina, no se envia nada (vacio): la prerrevision pasa a modalidad Manual (cambio #57).
         var parrafos = cuerpo.Elements<Paragraph>().ToList();
         var inicioDespuesDeCaratula = EstilosWord.InicioDespuesDeCaratula(parrafos);
         if (inicioDespuesDeCaratula < 0)
@@ -45,12 +43,11 @@ public partial class ExtractorTextoAnonimoOpenXml : IExtractorTextoAnonimo
         var desde = EstilosWord.InicioDespuesDeCaratula(parrafos);
         if (desde < 0)
         {
-            return string.Empty; // sin el fin de la caratula no se envia nada a la IA (RN-16)
+            return string.Empty;
         }
 
         var textos = parrafos.Select(Reglas.TextoParrafo.Normalizar).ToList();
 
-        // Con y sin la numeracion del titulo: "1.2. Alcance y limitaciones" empieza con "Alcance y limitaciones" (cambio #56).
         var sinNumeracion = textos.Select(Reglas.TextoParrafo.SinNumeracion).ToList();
         bool Empieza(int indice, IReadOnlyList<string> palabras) =>
             palabras.Any(palabra => Reglas.TextoParrafo.EmpiezaCon(textos[indice], palabra)

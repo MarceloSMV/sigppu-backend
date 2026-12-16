@@ -6,8 +6,6 @@ namespace SIGPPU.Application.Notificaciones;
 
 public record ResultadoEnvioBandejaDto(int Enviados, int Fallidos);
 
-// Vacia la bandeja de salida (lo invoca una tarea en segundo plano). Cada mensaje se guarda por separado: un correo
-// que falla no impide los demas ni deshace los ya enviados.
 public class EnviarMensajesPendientesCasoUso(
     IMensajeSalidaRepositorio mensajes, IServicioNotificaciones correo, IRelojSistema reloj)
 {

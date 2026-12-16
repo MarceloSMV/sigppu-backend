@@ -6,10 +6,6 @@ public readonly record struct CodigoFirmaId(Guid Valor)
     public static CodigoFirmaId Nuevo() => new(Guid.NewGuid());
 }
 
-// Codigo de 6 digitos que llega al correo de un usuario para confirmar una firma (cambio #45: el docente y el presidente
-// firman el informe de aprobacion). Es una firma electronica simple: confirma quien firma y que lo hace a proposito, no
-// certifica el archivo. Sirve para un usuario y una referencia (el expediente, que Identidad no conoce: solo su
-// identificador), vence a los 10 minutos y admite 3 intentos.
 public sealed class CodigoFirma : RaizAgregado<CodigoFirmaId>
 {
     public const int IntentosMaximos = 3;

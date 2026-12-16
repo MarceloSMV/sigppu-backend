@@ -7,14 +7,12 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// Resultado null: el docente aun no eligio Correcto ni Observado en ese punto.
 public record PuntoBorradorDto(Guid PuntoEstructuraId, ResultadoPuntoValor? Resultado, string? Justificacion, bool AsistidoPorIA);
 
 public record GuardarBorradorEvaluacionPeticion(IReadOnlyList<PuntoBorradorDto> Puntos);
 
 public record BorradorEvaluacionDto(DateTime FechaActualizacion, IReadOnlyList<PuntoBorradorDto> Puntos);
 
-// Guardar progreso de la evaluacion (cambio #42): solo el docente asignado y mientras el expediente esta Asignado.
 public class BorradorEvaluacionCasosUso(
     IExpedienteRepositorio expedientes,
     IBorradorEvaluacionRepositorio borradores,

@@ -20,13 +20,11 @@ public class EvaluacionesController(
     VerArchivoExpedienteCasoUso verArchivo,
     IOptions<JsonOptions> json) : ControllerBase
 {
-    // Envia al correo del docente o del presidente el codigo para firmar el informe del docente (cambios #45 y #55).
     [HttpPost("firma/codigo")]
     [Authorize(Roles = "Docente,Presidente")]
     public async Task<IActionResult> SolicitarCodigoFirma(Guid expedienteId, CancellationToken cancelacion) =>
         Ok(await solicitarCodigo.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion));
 
-    // Informe de aprobacion que adjunto el docente en una evaluacion conforme.
     [HttpGet("{evaluacionId:guid}/informe-docente")]
     [Authorize]
     public async Task<IActionResult> InformeDocente(Guid expedienteId, Guid evaluacionId, CancellationToken cancelacion)
@@ -35,7 +33,6 @@ public class EvaluacionesController(
         return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
     }
 
-    // Progreso guardado de la evaluacion del docente (204 si no hay).
     [HttpGet("borrador")]
     [Authorize(Roles = "Docente")]
     public async Task<IActionResult> ObtenerBorrador(Guid expedienteId, CancellationToken cancelacion) =>
@@ -47,13 +44,11 @@ public class EvaluacionesController(
         Ok(await borrador.GuardarAsync(new ExpedienteId(expedienteId), peticion, cancelacion));
 
 
-    // Cada rol ve las evaluaciones que le corresponden (el estudiante, solo tras la notificacion de la devolucion).
     [HttpGet]
     [Authorize]
     public async Task<IActionResult> Listar(Guid expedienteId, CancellationToken cancelacion) =>
         Ok(await consultar.EjecutarAsync(new ExpedienteId(expedienteId), cancelacion));
 
-    // Informe vigente con las observaciones de una evaluacion como comentarios de Word.
     [HttpGet("informe-con-observaciones")]
     [Authorize]
     public async Task<IActionResult> InformeConObservaciones(Guid expedienteId, Guid? evaluacionId, CancellationToken cancelacion)
@@ -62,8 +57,6 @@ public class EvaluacionesController(
         return File(archivo.Contenido, archivo.TipoContenido, archivo.NombreArchivo);
     }
 
-    // Evaluacion con el informe del docente (de aprobacion o de observaciones) y su codigo de firma (multipart,
-    // cambios #45 y #55). "resultados" lleva el JSON de EmitirEvaluacionPeticion.
     [HttpPost]
     [Consumes("multipart/form-data")]
     [Authorize(Roles = "Docente")]

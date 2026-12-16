@@ -50,13 +50,11 @@ public class PrerrevisionServicio(
                     texto = extractor.ExtraerDespuesDeCaratula(contenido);
                 }
 
-                // Sin un titulo de nivel 1 no se sabe donde termina la caratula: por RN-16 no se envia nada a la IA.
                 if (string.IsNullOrWhiteSpace(texto))
                 {
                     throw new CaratulaNoUbicadaException();
                 }
 
-                // Los items de la guia vigente que revisa la IA (la caratula nunca, RN-16; cambio #56).
                 var items = (await configuracion.ObtenerPuntosEstructuraVigentesAsync(cancelacion))
                     .Where(p => p.RevisionIA != RevisionIAPunto.Caratula)
                     .Select(p => p.Titulo)
@@ -78,7 +76,6 @@ public class PrerrevisionServicio(
             }
         }
 
-        // Sin historial (D-28): la nueva prerrevision reemplaza a la anterior del mismo informe.
         await prerrevisiones.EliminarPorVersionAsync(versionId, cancelacion);
         var prerrevision = Domain.Prerrevision.Prerrevision.Crear(
             versionId, modalidad, motivoManual, incumplimientos, inicio, cronometro.ElapsedMilliseconds);
@@ -130,7 +127,6 @@ public class PrerrevisionServicio(
 
     public async Task DescartarAsync(VersionInformeId versionId, CancellationToken cancelacion = default)
     {
-        // El informe reemplazado se descarta con todo lo que se dedujo de el (prerrevision y clasificacion de area).
         await prerrevisiones.EliminarPorVersionAsync(versionId, cancelacion);
         await clasificaciones.EliminarPorVersionAsync(versionId, cancelacion);
         await prerrevisiones.GuardarCambiosAsync(cancelacion);
@@ -177,5 +173,4 @@ public class PrerrevisionServicio(
     private static string Recortar(string texto) => texto.Length <= 200 ? texto : texto[..197] + "...";
 }
 
-// El informe no permite separar la caratula del resto (RN-16, cambio #57).
 internal sealed class CaratulaNoUbicadaException() : Exception("No se encontro el fin de la caratula.");

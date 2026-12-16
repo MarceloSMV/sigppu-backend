@@ -2,14 +2,13 @@ using SIGPPU.Domain.Comun;
 
 namespace SIGPPU.Domain.Identidad;
 
-// Template Method (cambio #53): Practicante, Docente y Secretaria comparten el algoritmo de acceso y de cambio de
+// Template Method: Practicante, Docente y Secretaria comparten el algoritmo de acceso y de cambio de
 // contrasena; cada cuenta define solo sus pasos propios (cuando puede iniciar sesion, donde guarda su contrasena y,
 // el practicante, el aviso de cuenta bloqueada). No es una entidad aparte: cada cuenta sigue en su propia tabla.
 public abstract class CuentaUsuario : RaizAgregado<UsuarioId>
 {
     public Correo Correo { get; protected set; } = null!;
 
-    // Codigo con el que la cuenta inicia sesion y recupera su contrasena (unico; el correo no lo es, cambio #37).
     public abstract string CodigoAcceso { get; }
 
     public abstract bool PuedeIniciarSesion { get; }

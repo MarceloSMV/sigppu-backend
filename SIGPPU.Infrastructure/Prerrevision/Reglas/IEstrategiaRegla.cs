@@ -19,8 +19,6 @@ public interface IEstrategiaRegla
     IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, ReglaPrerrevisionDto regla);
 }
 
-// Elemento: el parrafo, fragmento o tabla del .docx donde esta el problema (null = todo el documento).
-// Lo usa el anotador para poner el comentario de Word en el lugar exacto.
 public sealed record HallazgoRegla(string Ubicacion, string Descripcion, Severidad Severidad, OpenXmlElement? Elemento);
 
 public sealed class DocumentoEvaluado(Body cuerpo)
@@ -33,9 +31,6 @@ public sealed class DocumentoEvaluado(Body cuerpo)
 
     public IReadOnlyList<Paragraph> Parrafos { get; } = cuerpo.Elements<Paragraph>().ToList();
 
-    // Caratula (cambio #57): todo lo anterior al primer titulo de nivel 1, tambien lo que esta en tablas. Tiene su
-    // propio formato (regla Caratula), por eso las reglas del cuerpo (tamano, justificado, interlineado) no la revisan.
-    // Si el informe no tiene titulos de nivel 1 no se reconoce caratula.
     public IReadOnlyList<Paragraph> Caratula => _caratula ??= CalcularCaratula();
 
     private IReadOnlyList<Paragraph>? _caratula;
@@ -106,7 +101,6 @@ internal abstract class ReglaPorFragmento : ReglaBase
 {
     protected abstract Severidad Severidad { get; }
 
-    // Fuente y color se exigen tambien en la caratula; el tamano no (su titulo va mas grande, cambio #57).
     protected virtual bool RevisaCaratula => true;
 
     protected abstract string? Verificar(RunProperties? propiedades, JsonElement parametros);
@@ -137,7 +131,6 @@ internal abstract class ReglaPorParrafo : ReglaBase
 
     protected sealed override IEnumerable<HallazgoRegla> Evaluar(DocumentoEvaluado documento, JsonElement parametros)
     {
-        // La caratula tiene su propio formato (regla Caratula, cambio #57): no se le exige justificado ni interlineado.
         foreach (var parrafo in documento.Parrafos.Where(p => !string.IsNullOrWhiteSpace(p.InnerText) && !documento.EsCaratula(p)))
         {
             var problema = Verificar(parrafo, parametros);
@@ -171,12 +164,8 @@ internal static partial class TextoParrafo
         return textoNormalizado.Length == buscada.Length || !char.IsLetterOrDigit(textoNormalizado[buscada.Length]);
     }
 
-    // Quita la numeracion inicial de un titulo ya normalizado: "1.2. alcance" -> "alcance", "2.1 descripcion" ->
-    // "descripcion" (cambio #56). Si no hay numeracion devuelve el mismo texto.
     public static string SinNumeracion(string textoNormalizado) => Numeracion().Replace(textoNormalizado, string.Empty, 1);
 
-    // Nivel del titulo (Heading1 = 1, Heading2 = 2...), o null si el parrafo no es un titulo.
-    // Por nombre de estilo o nivel de esquema, sin importar el idioma de Word (cambio #57).
     public static int? NivelTitulo(Paragraph parrafo) => Comun.Word.EstilosWord.NivelTitulo(parrafo);
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^\d+(\.\d+)*\.?\s+")]

@@ -18,7 +18,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                 nullable: false,
                 defaultValue: false);
 
-            // Observados cuya devolucion aun no se registro despues de la ultima verificacion: quedan por notificar.
             migrationBuilder.Sql("""
                 UPDATE tramite.expedientes e SET devolucion_por_notificar = true
                 WHERE e.estado = 'Observado'

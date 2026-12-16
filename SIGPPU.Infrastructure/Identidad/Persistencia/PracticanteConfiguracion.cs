@@ -8,7 +8,6 @@ public class PracticanteConfiguracion : IEntityTypeConfiguration<Practicante>
 {
     public void Configure(EntityTypeBuilder<Practicante> builder)
     {
-        // Cuenta del estudiante en SIGPPU; se vincula 1:1 por codigo con universidad.estudiantes (sin FK: es otra base, cambio #37).
         builder.ToTable("practicantes", "identidad");
 
         builder.HasKey(e => e.Id);

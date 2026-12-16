@@ -12,7 +12,6 @@ public class DespachadorEventosDominio(IServiceProvider servicios, ILogger<Despa
 {
     public async Task DespacharAntesDeConfirmarAsync(IReadOnlyList<EventoDominio> eventos, CancellationToken cancelacion)
     {
-        // Una falla aqui se propaga: la transaccion no se confirma (RN-13: sin trazabilidad no hay transicion).
         foreach (var evento in eventos)
         {
             foreach (var (observador, metodo) in Observadores(typeof(IObservadorAntesDeConfirmar<>), evento))
@@ -34,7 +33,6 @@ public class DespachadorEventosDominio(IServiceProvider servicios, ILogger<Despa
                 }
                 catch (Exception excepcion)
                 {
-                    // El tramite ya esta guardado. RN-16: solo tipos, sin datos personales.
                     logger.LogWarning(
                         "Observador {Observador} fallo con el evento {Evento}: {Error}",
                         observador.GetType().Name, evento.GetType().Name, (excepcion.InnerException ?? excepcion).GetType().Name);

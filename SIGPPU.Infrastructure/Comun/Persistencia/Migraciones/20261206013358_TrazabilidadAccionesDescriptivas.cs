@@ -10,7 +10,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Cambio #34: las acciones genericas anteriores pasan a los textos descriptivos que escribe TrazabilidadObservador.
             migrationBuilder.Sql("UPDATE tramite.registros_trazabilidad SET accion = 'Expediente registrado' WHERE accion = 'Registro';");
             migrationBuilder.Sql("UPDATE tramite.registros_trazabilidad SET accion = 'Expediente enviado a Secretaría' WHERE accion = 'CambioEstado' AND estado_anterior = 'Borrador' AND estado_nuevo = 'Presentado';");
             migrationBuilder.Sql("UPDATE tramite.registros_trazabilidad SET accion = 'Devuelto por incompleto' WHERE accion = 'CambioEstado' AND estado_anterior = 'Presentado' AND estado_nuevo = 'Borrador';");

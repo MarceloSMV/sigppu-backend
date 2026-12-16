@@ -4,8 +4,6 @@ using Xunit;
 
 namespace SIGPPU.ArchitectureTests;
 
-// Vigila la remediacion DDD (cambios #31, #33 y #34): los casos de uso orquestan; las reglas viven en el dominio,
-// el comportamiento por estado en las clases de estado y las reacciones (correo, trazabilidad) en observadores.
 public class PatronesDominioTests
 {
     private static readonly Assembly Application = Assembly.Load("SIGPPU.Application");

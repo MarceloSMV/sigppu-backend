@@ -4,9 +4,6 @@ using SIGPPU.Application.Comun.Correo;
 
 namespace SIGPPU.Infrastructure.Comun.Notificaciones;
 
-// Cambio #48: convierte un MensajeCorreo en HTML con los colores de la escuela (docs/ESTILO_UNIVERSIDAD.md), sin logos
-// ni imagenes. Se maqueta con tablas y estilos en linea porque Gmail y Outlook ignoran las hojas de estilo y el CSS
-// moderno. Todo texto que viene del negocio se codifica (WebUtility.HtmlEncode) para que no inyecte HTML.
 public static class PlantillaCorreoHtml
 {
     private const string Azul = "#004A98";
@@ -50,7 +47,6 @@ public static class PlantillaCorreoHtml
 
         if (!string.IsNullOrWhiteSpace(mensaje.Codigo))
         {
-            // Codigos cortos en grande y espaciados; tokens largos en letra fija y con corte de linea.
             var corto = mensaje.Codigo.Length <= 8;
             var estiloCodigo = corto
                 ? "font-size:34px;letter-spacing:10px;font-weight:700;"

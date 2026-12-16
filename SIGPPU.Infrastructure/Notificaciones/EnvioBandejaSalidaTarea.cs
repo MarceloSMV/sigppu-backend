@@ -25,7 +25,6 @@ public class EnvioBandejaSalidaTarea(IServiceScopeFactory scopes, IConfiguration
                     .EjecutarAsync(detencion);
                 if (resultado.Enviados + resultado.Fallidos > 0)
                 {
-                    // RN-16: solo cantidades, sin destinatarios ni contenido.
                     logger.LogInformation(
                         "Bandeja de salida: {Enviados} enviado(s), {Fallidos} con falla (se reintentarán)",
                         resultado.Enviados, resultado.Fallidos);

@@ -22,7 +22,6 @@ public class SeguimientoController(ConsultarHistorialCasoUso historial, Consulta
         return Ok(await reportes.EjecutarAsync(cancelacion));
     }
 
-    // Cambio #48: panel de monitoreo (indicadores, embudo por estado, carga docente y tiempos).
     [HttpGet("api/reportes/panel")]
     [Authorize(Roles = "Secretaria,Presidente")]
     public async Task<IActionResult> Panel(CancellationToken cancelacion)

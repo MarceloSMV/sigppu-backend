@@ -5,7 +5,7 @@ using SIGPPU.Domain.Tramite.Eventos;
 
 namespace SIGPPU.Application.Tramite.Observadores;
 
-// Observer (RN-13): toda transicion del expediente queda en la trazabilidad dentro de la MISMA transaccion que la
+// Observer: toda transicion del expediente queda en la trazabilidad dentro de la MISMA transaccion que la
 // cambia. Se suscribe a la base EventoTransicionExpediente, asi una transicion nueva no puede quedar sin registro.
 public class TrazabilidadObservador(IRegistroTrazabilidadRepositorio trazabilidad)
     : IObservadorAntesDeConfirmar<EventoTransicionExpediente>, IObservadorAntesDeConfirmar<ExpedienteRegistradoEvento>
@@ -28,7 +28,6 @@ public class TrazabilidadObservador(IRegistroTrazabilidadRepositorio trazabilida
 
     public const string AccionReasignacion = "Docente evaluador reasignado";
 
-    // Texto que ve el usuario en la columna "Acción" del historial.
     public static string Accion(EventoTransicionExpediente evento) => evento switch
     {
         ExpedientePresentadoEvento => "Expediente enviado a Secretaría",

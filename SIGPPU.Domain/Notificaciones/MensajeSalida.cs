@@ -14,9 +14,9 @@ public enum EstadoMensajeSalida
     Fallido,
 }
 
-// Agregado del contexto Notificaciones: un correo en la bandeja de salida (patron Outbox, RF-24; anula D-16).
+// Agregado del contexto Notificaciones: un correo en la bandeja de salida (patron Outbox).
 // Se guarda en la misma transaccion que el hecho del tramite que lo origina y un proceso en segundo plano lo envia
-// despues, con reintentos. Al enviarse se borra el cuerpo (RN-16: no acumular datos personales); queda la constancia
+// despues, con reintentos. Al enviarse se borra el cuerpo (no acumular datos personales); queda la constancia
 // de a quien, que asunto y cuando. Si agota los intentos se conserva completo para poder reenviarlo.
 public sealed class MensajeSalida : RaizAgregado<MensajeSalidaId>
 {
@@ -74,7 +74,6 @@ public sealed class MensajeSalida : RaizAgregado<MensajeSalidaId>
         UltimoError = null;
     }
 
-    // Espera creciente entre intentos: 1, 2, 4 y 8 minutos; al quinto fallo el mensaje queda Fallido.
     public void RegistrarFallo(string tipoError, DateTime ahoraUtc)
     {
         ExigirPendiente();

@@ -80,7 +80,6 @@ if (app.Environment.IsDevelopment())
     var contexto = ambito.ServiceProvider.GetRequiredService<SigppuDbContext>();
     await contexto.Database.MigrateAsync();
 
-    // /agregarestudiantes: herramienta (no parte del proyecto), pagina de libre acceso que simula la base de la universidad. Solo en desarrollo.
     app.MapSimuladorUniversidad(
         builder.Configuration.GetConnectionString("Universidad") ?? builder.Configuration.GetConnectionString("Sigppu")!);
 }

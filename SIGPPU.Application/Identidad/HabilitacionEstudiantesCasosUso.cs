@@ -7,7 +7,6 @@ using SIGPPU.Domain.Identidad;
 
 namespace SIGPPU.Application.Identidad;
 
-// Datos del padron para el panel de habilitacion. MotivoNoHabilitable: por que no se puede agregar (null = se puede).
 public record EstudianteParaHabilitarDto(
     string Codigo,
     string Nombres,
@@ -25,9 +24,6 @@ public record HabilitarEstudiantesPeticion(IReadOnlyList<string> Codigos);
 
 public record EstudianteHabilitadoDto(string Codigo, string NombreCompleto);
 
-// Cambio #46: el tramite empieza con el FUTD que el estudiante presenta a la Secretaria de la Escuela (no queda en el
-// expediente). La Secretaria busca al estudiante en el padron de la universidad, lo agrega a una lista y habilita a
-// todos a la vez: cada uno queda en la tabla de SIGPPU sin contrasena y recibe un correo para registrarse.
 public class HabilitacionEstudiantesCasosUso(
     IRepositorioEstudiantesUniversidad universidad,
     IPracticanteRepositorio practicantes,
@@ -112,7 +108,6 @@ public class HabilitacionEstudiantesCasosUso(
     private static DatosAcademicos Academicos(EstudianteUniversidadDto datos) =>
         new(datos.Activo, datos.CicloActual, datos.CreditosAprobados, datos.Correo);
 
-    // RN-17 la decide el dominio (ElegibilidadPracticante); aqui solo se agrega que no figure ya en SIGPPU.
     private static string? MotivoNoHabilitable(EstudianteUniversidadDto datos, RequisitosElegibilidad requisitos, Practicante? existente) =>
         existente is not null
             ? $"ya figura en SIGPPU ({DescribirEstado(existente).ToLowerInvariant()})."

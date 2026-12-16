@@ -8,8 +8,6 @@ public readonly record struct PerfilDocenteId(Guid Valor)
     public static PerfilDocenteId Nuevo() => new(Guid.NewGuid());
 }
 
-// Areas de especializacion de un docente (una o varias, codigos del catalogo). Vive en Configuracion porque es un
-// dato de la comision que mantiene Secretaria, no de la cuenta del usuario (Identidad).
 public class PerfilDocente : RaizAgregado<PerfilDocenteId>
 {
     private List<string> _areas = [];

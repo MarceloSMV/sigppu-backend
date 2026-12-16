@@ -13,10 +13,6 @@ public record OrientacionRequisitosDto(IReadOnlyList<PreguntaFrecuenteDto> Pregu
 
 public record RespuestaOrientacionDto(string Respuesta);
 
-// Cambio #58: asistente de requisitos en la pantalla de inicio de sesion, sin sesion. Las preguntas frecuentes se
-// responden con los datos vigentes de la base (requisitos, duracion, ciclo y creditos, tamano maximo, formato y puntos
-// de la guia), sin IA. La pregunta libre va a la IA con esa misma informacion como unica fuente. La pregunta no se
-// guarda ni se registra en el log.
 public class OrientacionRequisitosCasoUso(
     IConsultaConfiguracion configuracion,
     IEvaluadorReglasDeterministas reglas,
@@ -104,7 +100,8 @@ public class OrientacionRequisitosCasoUso(
         {
             frecuentes.Add(new("¿Qué formato debe tener el informe?",
                 string.Join("; ", formato) + ". Antes de enviarlo, el sistema revisa el formato (prerrevisión) y te marca " +
-                "cada error en el Word; solo puedes enviarlo cuando el formato cumple la guía."));
+                "cada error en el Word. Corrige lo que marque; si consideras que alguna observación es un error del sistema, " +
+                "puedes confirmar el formato del documento y enviarlo igual: la Secretaría lo revisará."));
         }
 
         if (puntos.Count > 0)

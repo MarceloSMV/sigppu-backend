@@ -10,7 +10,7 @@ using SIGPPU.Application.Identidad.Cuentas;
 namespace SIGPPU.Application.Identidad;
 
 // Busca la cuenta con la cadena de cuentas (Chain of Responsibility) y la autentica con su plantilla de acceso
-// (CuentaUsuario.Autenticar, Template Method); el rol y el nombre los da el eslabon que la encontro (cambio #53).
+// (CuentaUsuario.Autenticar, Template Method); el rol y el nombre los da el eslabon que la encontro.
 public class IniciarSesionCasoUso(
     CadenaCuentas cuentas,
     IHashContrasenas hashContrasenas,

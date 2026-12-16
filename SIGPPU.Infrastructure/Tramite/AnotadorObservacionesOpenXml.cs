@@ -7,9 +7,6 @@ using SIGPPU.Infrastructure.Comun.Word;
 
 namespace SIGPPU.Infrastructure.Tramite;
 
-// Pone cada observacion de la comision como comentario de Word en el titulo de su seccion (cambio #41). Busca desde
-// el primer titulo de nivel 1, para no caer en la caratula, y prefiere los parrafos con estilo de titulo, para no caer
-// en la linea del indice. Si la seccion no aparece, la observacion va al primer titulo con una aclaracion.
 public class AnotadorObservacionesOpenXml : IAnotadorObservaciones
 {
     private const string Autor = "SIGPPU - Comisión evaluadora";
@@ -30,7 +27,6 @@ public class AnotadorObservacionesOpenXml : IAnotadorObservaciones
             var candidatos = parrafos.Skip(inicio).ToList();
             var general = candidatos.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.InnerText)) ?? cuerpo.AppendChild(new Paragraph());
 
-            // La caratula es lo que esta antes del primer titulo de nivel 1: su primer parrafo con texto.
             var caratula = parrafos.Take(inicio).FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.InnerText)) ?? general;
 
             var notas = new List<(Paragraph Parrafo, List<string> Lineas)> { (general, [encabezadoGeneral]) };
@@ -75,8 +71,6 @@ public class AnotadorObservacionesOpenXml : IAnotadorObservaciones
     private static Paragraph? Buscar(IReadOnlyList<Paragraph> parrafos, IReadOnlyList<string> encabezados)
     {
         var buscados = encabezados.Select(Normalizar).Where(e => e.Length > 0).ToList();
-        // Se compara con y sin la numeracion del titulo: "2.1" coincide con "2.1 Descripcion..." y "Alcance y
-        // limitaciones" con "1.2. Alcance y limitaciones" (cambio #56).
         static bool Empieza(string texto, string buscado) => texto.StartsWith(buscado, StringComparison.Ordinal)
             && (texto.Length == buscado.Length || !char.IsLetterOrDigit(texto[buscado.Length]));
         bool Coincide(Paragraph parrafo)

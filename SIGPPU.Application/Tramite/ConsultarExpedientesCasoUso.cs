@@ -17,18 +17,14 @@ public class ConsultarExpedientesCasoUso(IExpedienteRepositorio expedientes, IUs
             Rol.Docente => (await expedientes.ListarTodosAsync(cancelacion))
                 .Where(e => e.EsDocenteEvaluador(usuarioActual.Id))
                 .ToList(),
-            // Secretaria ve tambien los devueltos por incompletos (Borrador que ya se presento alguna vez), para su
-            // vista "Todos"; un Borrador que nunca se envio no le concierne.
             Rol.Secretaria => (await expedientes.ListarTodosAsync(cancelacion))
                 .Where(e => e.Estado != EstadoExpediente.Borrador || e.FechaPresentacion is not null)
                 .ToList(),
-            // Un expediente en Borrador aun no esta en manos de la comision: no se lista.
             _ => (await expedientes.ListarTodosAsync(cancelacion))
                 .Where(e => e.Estado != EstadoExpediente.Borrador)
                 .ToList(),
         };
 
-        // Codigo y nombre del estudiante para buscar en las bandejas (contrato publicado de Identidad, una consulta por estudiante).
         var estudiantes = new Dictionary<UsuarioId, UsuarioResumenDto?>();
         foreach (var estudianteId in visibles.Select(e => e.EstudianteId).Distinct())
         {

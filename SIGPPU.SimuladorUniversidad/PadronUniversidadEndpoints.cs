@@ -7,9 +7,6 @@ using Npgsql;
 
 namespace SIGPPU.SimuladorUniversidad;
 
-// Pagina /agregarestudiantes para simular la base de datos de la universidad (la "caja negra" que SIGPPU
-// solo lee). Permite AGREGAR un estudiante con todos sus datos y EDITAR solo su nombre y su correo. Es de libre acceso,
-// por eso la API solo la publica en Development. No conoce nada de SIGPPU: trabaja directo sobre universidad.estudiantes.
 public static class PadronUniversidadEndpoints
 {
     public const string Ruta = "/agregarestudiantes";
@@ -84,7 +81,6 @@ public static class PadronUniversidadEndpoints
             : $"Error: ya existe un estudiante con el código {codigo}.";
     }
 
-    // Solo nombre (nombres y apellidos) y correo; el resto de datos academicos no se edita aqui.
     private static async Task<string> EditarAsync(NpgsqlDataSource fuente, string codigo, IFormCollection f)
     {
         var nombres = f["nombres"].ToString().Trim();

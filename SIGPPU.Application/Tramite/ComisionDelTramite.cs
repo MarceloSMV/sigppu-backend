@@ -16,7 +16,6 @@ internal static class ComisionDelTramite
     }
 }
 
-// Cambio #30: el expediente se identifica por el estudiante (nombre y codigo), ya no por la empresa.
 internal static class EstudianteDelExpediente
 {
     public static async Task<string> DescribirAsync(IConsultaUsuarios usuarios, Expediente expediente, CancellationToken cancelacion)

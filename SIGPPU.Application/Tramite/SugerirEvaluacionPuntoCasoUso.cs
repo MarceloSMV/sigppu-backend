@@ -10,9 +10,6 @@ namespace SIGPPU.Application.Tramite;
 
 public record SugerenciaPuntoDto(string Resultado, string? Justificacion, bool SeccionEncontrada);
 
-// Innovacion (cambio #21): la IA propone Correcto/Observado y el comentario para un punto de
-// la guia. Es solo una propuesta que rellena el formulario: el docente la acepta, edita o descarta (regla de oro 7, RN-09).
-// A la IA solo va el texto de esa seccion, sin caratula ni datos personales (RN-16).
 public class SugerirEvaluacionPuntoCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaConfiguracion configuracion,
@@ -32,8 +29,6 @@ public class SugerirEvaluacionPuntoCasoUso(
         var punto = puntos.FirstOrDefault(p => p.Id.Valor == puntoEstructuraId)
             ?? throw new ExcepcionRecursoNoEncontrado("El punto de la guia no existe.");
 
-        // Cambio #56: cada punto dice como lo revisa la IA. La caratula tiene datos personales y nunca va a la IA (RN-16);
-        // el punto General lee el informe completo anonimizado; el resto, solo su seccion.
         string texto;
         string puntoGuia;
         switch (punto.RevisionIA)
@@ -60,7 +55,6 @@ public class SugerirEvaluacionPuntoCasoUso(
 
         if (string.IsNullOrWhiteSpace(texto) && punto.RevisionIA == RevisionIAPunto.DocumentoCompleto)
         {
-            // Sin titulos de nivel 1 no se puede separar la caratula: no se envia nada a la IA (RN-16, cambio #57).
             throw new ExcepcionDominio(
                 "No se encontró dónde termina la carátula (el informe no tiene títulos de nivel 1): por RN-16 no se envía a la IA. Evalúa este punto directamente.");
         }

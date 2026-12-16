@@ -4,11 +4,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
 {
-    /// <summary>
-    /// Cambio #54: documentos que pide la Escuela. Solo datos (el tipo se guarda como texto, el modelo no cambia):
-    /// CartaPresentacion -> SolicitudSimple, ConstanciaTrabajo -> ConstanciaLegalizada, ComprobantePago -> VoucherPago,
-    /// y CopiaDni se agrega a los requisitos obligatorios en el orden de la Escuela.
-    /// </summary>
     public partial class DocumentosRequeridosEscuela : Migration
     {
         /// <inheritdoc />
@@ -36,7 +31,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Las copias de DNI no existian antes: se quitan sus registros (el archivo queda en el almacenamiento).
             migrationBuilder.Sql("""
                 DELETE FROM tramite.documentos_expediente WHERE tipo = 'CopiaDni';
 

@@ -34,9 +34,6 @@ public class DevolverPorIncompletoCasoUso(
     }
 }
 
-// Aceptar = verificar completitud (RF-13) y derivar a la comision (RF-14); la regla vive en Expediente.Aceptar.
-// Cambio #59: la Secretaria carga el memorandum de derivacion en PDF; sin el, no se acepta (422). Si la aceptacion
-// falla, la carga borra el archivo recien guardado.
 public class AceptarExpedienteCasoUso(
     IExpedienteRepositorio expedientes,
     IAlmacenArchivos almacen,

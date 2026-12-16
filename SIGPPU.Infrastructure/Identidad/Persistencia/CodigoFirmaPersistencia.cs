@@ -6,7 +6,6 @@ using SIGPPU.Infrastructure.Comun.Persistencia;
 
 namespace SIGPPU.Infrastructure.Identidad.Persistencia;
 
-// Codigos para firmar el informe de aprobacion (cambio #45). Solo se guarda el hash del codigo.
 public class CodigoFirmaConfiguracion : IEntityTypeConfiguration<CodigoFirma>
 {
     public void Configure(EntityTypeBuilder<CodigoFirma> builder)

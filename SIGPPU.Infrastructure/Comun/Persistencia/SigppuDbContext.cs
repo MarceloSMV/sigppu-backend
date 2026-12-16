@@ -81,7 +81,6 @@ public class SigppuDbContext(DbContextOptions<SigppuDbContext> opciones, IDespac
         return eventos;
     }
 
-    // Orden de los registros de trazabilidad nuevos en este guardado, en el orden en que ocurrieron los eventos.
     private void AsignarSecuenciaTrazabilidad()
     {
         var secuencia = 0;

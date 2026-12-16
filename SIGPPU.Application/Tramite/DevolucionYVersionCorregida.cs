@@ -11,7 +11,6 @@ using SIGPPU.Application.Tramite.Cargas;
 
 namespace SIGPPU.Application.Tramite;
 
-// RF-20: la Secretaria notifica la devolucion con observaciones. Sin plazo de subsanacion (cambio #52).
 public class RegistrarDevolucionCasoUso(
     IExpedienteRepositorio expedientes,
     IUsuarioActual usuarioActual,
@@ -62,7 +61,6 @@ public class PresentarVersionCorregidaCasoUso(
         }
         catch (Exception)
         {
-            // RN-05: la prerrevision nunca bloquea ni revierte la presentacion de la version corregida.
         }
     }
 }

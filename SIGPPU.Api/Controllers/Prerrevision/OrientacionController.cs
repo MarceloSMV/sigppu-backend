@@ -4,7 +4,6 @@ using SIGPPU.Application.Prerrevision;
 
 namespace SIGPPU.Api.Controllers.Prerrevision;
 
-// Asistente de requisitos de la pantalla de inicio de sesion (cambio #58): publico, sin sesion.
 [ApiController]
 [Route("api/orientacion")]
 [AllowAnonymous]

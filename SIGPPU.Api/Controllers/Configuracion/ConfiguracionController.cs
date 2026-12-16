@@ -23,7 +23,6 @@ public class ConfiguracionController(
         return Ok(await configuracion.ObtenerAreasEspecializacionAsync(cancelacion));
     }
 
-    // Catalogo completo (con las areas desactivadas) para que el presidente lo administre (cambio #38).
     [HttpGet("api/areas-especializacion/catalogo")]
     [Authorize(Roles = "Presidente")]
     public async Task<IActionResult> ConsultarCatalogo(CancellationToken cancelacion)

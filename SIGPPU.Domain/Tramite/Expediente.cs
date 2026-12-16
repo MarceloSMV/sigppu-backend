@@ -18,19 +18,13 @@ public class Expediente : RaizAgregado<ExpedienteId>
     public bool EsReiterativo { get; private set; }
     public DateTime FechaRegistro { get; private set; }
     public DateTime? FechaPresentacion { get; private set; }
-
-    // Observado y Secretaria aun no notifico la devolucion al estudiante. Separa "por notificar" de "en subsanacion" y
-    // evita notificar dos veces las mismas observaciones (cambio #39).
     public bool DevolucionPorNotificar { get; private set; }
     public InformeAprobacion? InformeAprobacion { get; private set; }
     public Constancia? Constancia { get; private set; }
-
-    // Cambio #59: memorandum de derivacion que la Secretaria carga al aceptar. Lo ven Secretaria, presidente y docente.
     public ArchivoMemorandum? Memorandum { get; private set; }
     public IReadOnlyList<DocumentoExpediente> Documentos => _documentos;
     public IReadOnlyList<VersionInforme> Versiones => _versiones;
 
-    // D-28: no hay historial de versiones; solo existe el informe vigente (Numero = numero de entrega).
     public VersionInforme? Informe => _versiones.LastOrDefault();
     public IReadOnlyList<Asignacion> Asignaciones => _asignaciones;
     public IReadOnlyList<InformeEvaluacion> InformesEvaluacion => _informesEvaluacion;
@@ -44,9 +38,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
     {
     }
 
-    // Fabrica. Solo se invoca desde RegistroExpedienteServicio, que verifica RN-04 (un expediente en tramite).
-    // Cambio #30: el expediente ya no pide empresa ni RUC (constan en los documentos); se identifica por el estudiante.
-    // RN-02 (duracion minima: meses u horas) la verifica Secretaria con la constancia de trabajo legalizada al recepcionar (D-27).
+    // Factory: metodo de fabrica que crea el expediente. Solo se invoca desde RegistroExpedienteServicio.
     internal static Expediente Registrar(UsuarioId estudianteId, DateTime ahoraUtc)
     {
         var expediente = new Expediente
@@ -96,10 +88,9 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return reemplazado;
     }
 
-    // RN-03 (completitud) y D-29 (modifica RN-05: el formato del informe debe estar aprobado; la IA solo sugiere).
-    // formato es null cuando el informe vigente aun no tiene prerrevision.
     public void Enviar(
-        IEnumerable<TipoDocumento> requisitosObligatorios, ResultadoFormatoInforme? formato, UsuarioId usuarioId, DateTime ahoraUtc)
+        IEnumerable<TipoDocumento> requisitosObligatorios, ResultadoFormatoInforme? formato, bool confirmaFormato,
+        UsuarioId usuarioId, DateTime ahoraUtc)
     {
         var destino = EstadoActual.Enviar();
 
@@ -113,15 +104,20 @@ public class Expediente : RaizAgregado<ExpedienteId>
             throw new ExcepcionDominio("Antes de enviar, realiza la prerrevisión de tu informe.");
         }
 
-        if (!formato.FormatoAprobado)
+        if (!formato.FormatoAprobado && !confirmaFormato)
         {
             throw new ExcepcionDominio(
-                $"Tu informe aún tiene {formato.PuntosPendientes} punto(s) de formato por levantar. " +
-                "Corrige, vuelve a cargarlo y repite la prerrevisión.");
+                $"Tu informe tiene {formato.PuntosPendientes} punto(s) de formato observados por la prerrevisión. " +
+                "Corrígelos o confirma el formato del documento para enviarlo.");
         }
 
+        var observacion = formato.FormatoAprobado
+            ? null
+            : $"Enviado con {formato.PuntosPendientes} punto(s) de formato observados por la prerrevisión; " +
+              "el estudiante confirmó el formato del documento.";
+
         FechaPresentacion = ahoraUtc;
-        CambiarEstado(destino, usuarioId, ahoraUtc, null, t => new ExpedientePresentadoEvento(t, EstudianteId));
+        CambiarEstado(destino, usuarioId, ahoraUtc, observacion, t => new ExpedientePresentadoEvento(t, EstudianteId));
     }
 
     public void DevolverPorIncompleto(string motivo, UsuarioId usuarioId, DateTime ahoraUtc)
@@ -136,10 +132,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         CambiarEstado(EstadoActual.Recibir(), usuarioId, ahoraUtc, null, t => new ExpedienteRecibidoEvento(t, EstudianteId));
     }
 
-    // Aceptar (Secretaria) = verificar completitud (RF-13) y derivar a la comision (RF-14) en un solo paso, con el
-    // memorandum de derivacion obligatorio (cambio #59). Es la unica forma de llegar a Derivado.
-    // El estado actual da el camino (Presentado: Recibido y Derivado; Recibido: solo Derivado); cada paso queda en
-    // trazabilidad (RN-13).
     public void Aceptar(ArchivoMemorandum memorandum, UsuarioId usuarioId, DateTime ahoraUtc)
     {
         var destinos = EstadoActual.Aceptar();
@@ -151,28 +143,24 @@ public class Expediente : RaizAgregado<ExpedienteId>
         }
     }
 
-    // Cada paso de Aceptar publica el evento de su transicion: recibido o derivado.
     private EventoTransicionExpediente EventoDeAceptacion(TransicionExpediente t) => t.EstadoNuevo switch
     {
         EstadoExpediente.Recibido => new ExpedienteRecibidoEvento(t, EstudianteId),
         _ => new ExpedienteDerivadoEvento(t, EstudianteId),
     };
 
-    // Informe que el estudiante somete a prerrevision de formato (RF-10 a RF-12, D-29): solo en Borrador.
     public VersionInforme InformeParaPrerrevision()
     {
         EstadoActual.SolicitarPrerrevision();
         return Informe ?? throw new ExcepcionDominio("Primero carga tu informe (.docx).");
     }
 
-    // Informe sobre el que el docente pide sugerencias a la IA (cambio #21): solo mientras evalua.
     public VersionInforme InformeParaEvaluacion()
     {
         EstadoActual.SolicitarSugerenciaEvaluacion();
         return Informe ?? throw new ExcepcionDominio("El expediente no tiene informe.");
     }
 
-    // Informe que la IA clasifica para sugerir docente (cambio #29): solo mientras el expediente espera asignacion.
     public VersionInforme InformeParaAsignacion()
     {
         if (!EstadoActual.EsperaAsignacion)
@@ -183,7 +171,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return Informe ?? throw new ExcepcionDominio("El expediente no tiene informe.");
     }
 
-    // RN-07: solo se asigna a un docente que integra la comision vigente.
     public void Asignar(UsuarioId docenteId, DocentesComision comision, UsuarioId usuarioId, DateTime ahoraUtc)
     {
         var destino = EstadoActual.Asignar();
@@ -193,10 +180,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
             t => new ExpedienteAsignadoEvento(t, EstudianteId, docenteId));
     }
 
-    // Cambio #49: el presidente retira el expediente al docente que lo tiene pendiente (Asignado) y se lo entrega a otro de
-    // la comision vigente. Para el docente anterior es como si nunca se lo hubieran asignado: se eliminan sus
-    // asignaciones (pierde el acceso) y el nuevo pasa a ser el responsable, tambien de las versiones corregidas (RN-08).
-    // La trazabilidad conserva la reasignacion con su motivo (RN-13).
     public UsuarioId Reasignar(
         UsuarioId docenteNuevoId, DocentesComision comision, string motivo, string detalleTrazabilidad, UsuarioId usuarioId, DateTime ahoraUtc)
     {
@@ -224,7 +207,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return docenteAnteriorId;
     }
 
-    // Solo una asignacion activa a la vez: la nueva reemplaza a la anterior (RF-15, RN-08).
     private void AsignarDocente(
         UsuarioId docenteId, EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, bool fuePropuesta, string? motivo,
         Func<TransicionExpediente, EventoTransicionExpediente> crearEvento)
@@ -238,7 +220,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         CambiarEstado(destino, usuarioId, ahoraUtc, null, crearEvento);
     }
 
-    // El archivo solo va en una evaluacion conforme; en ese caso el docente ya firmo con su codigo (cambio #45).
     public void EmitirInformeEvaluacion(
         IEnumerable<ResultadoPunto> resultados, ArchivoInformeDocente? informeDocente, UsuarioId usuarioId, DateTime ahoraUtc)
     {
@@ -253,12 +234,8 @@ public class Expediente : RaizAgregado<ExpedienteId>
         CambiarEstado(destino, usuarioId, ahoraUtc, null, t => new InformeEvaluacionEmitidoEvento(t, EstudianteId));
     }
 
-    // Una evaluacion conforme lleva el informe de aprobacion del docente: al aprobarla, el presidente la firma en nombre
-    // de la comision (su codigo ya se verifico) y quedan las dos firmas de RN-14 (cambio #45).
     public void VerificarInformeEvaluacion(bool conforme, string? motivoNoConforme, UsuarioId usuarioId, DateTime ahoraUtc)
     {
-        // RN-10: el informe del docente solo produce efecto tras esta verificacion. Cada desenlace es una operacion
-        // distinta del estado, que se consulta antes de modificar nada.
         if (!conforme)
         {
             var devuelto = EstadoActual.DevolverEvaluacionAlDocente();
@@ -300,7 +277,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
         RegistrarEvento(new DevolucionRegistradaEvento(Id, EstudianteId, ahoraUtc, usuarioId, DocenteAsignadoId));
     }
 
-    // Factory de la version corregida + RN-08: el expediente reiterativo vuelve al mismo docente; si ese docente ya no
+    // Factory de la version corregida: el expediente reiterativo vuelve al mismo docente; si ese docente ya no
     // integra la comision vigente, se exige otro docente que si la integre y se deja el motivo de la reasignacion.
     public VersionInforme? PresentarVersionCorregida(
         string claveArchivo, HuellaArchivo huella, long tamanoBytes, DocentesComision comision, UsuarioId? docenteAlternativoId,
@@ -320,9 +297,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return reemplazado;
     }
 
-    // La version corregida solo se admite en Observado y despues de que la Secretaria notifico la devolucion
-    // (cambio #47): antes, el estudiante aun no conoce las observaciones. El caso de uso lo verifica antes de guardar
-    // el archivo, para no dejar archivos huerfanos.
     public EstadoExpediente ExigirVersionCorregidaAdmitida()
     {
         var destino = EstadoActual.PresentarVersionCorregida();
@@ -355,8 +329,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
         return (alternativo, "El docente anterior ya no integra la comisión vigente (RN-08).");
     }
 
-    // RF-22 (cambio #45): la escuela entrego la constancia firmada a la Secretaria, que avisa al estudiante para que la
-    // recoja; el expediente concluye.
     public void NotificarRecojoConstancia(UsuarioId usuarioId, DateTime ahoraUtc)
     {
         var destino = EstadoActual.NotificarRecojoConstancia();
@@ -372,8 +344,6 @@ public class Expediente : RaizAgregado<ExpedienteId>
 
     // Patron State: el objeto estado correspondiente al estado persistido. Toda operacion le pregunta primero si la
     // admite y a que estado lleva; no hay comparaciones con el enum fuera de las clases de estado.
-    // RN-15: el estudiante ve solo su expediente; Secretaria y presidente, todos los de la escuela; el docente, los que
-    // tiene o tuvo asignados. Para cualquier otro el expediente "no existe" (404).
     public bool EsVisiblePara(UsuarioId usuarioId, Rol rol) => rol switch
     {
         Rol.Estudiante => PerteneceA(usuarioId),
@@ -384,22 +354,16 @@ public class Expediente : RaizAgregado<ExpedienteId>
 
     public bool PerteneceA(UsuarioId estudianteId) => EstudianteId == estudianteId;
 
-    // Cambio #59: el estudiante no ve el memorandum de derivacion.
     public ArchivoMemorandum? MemorandumVisiblePara(Rol rol) => rol == Rol.Estudiante ? null : Memorandum;
 
     public bool EsDocenteEvaluador(UsuarioId docenteId) => DocenteAsignadoId == docenteId;
 
-    // Cambio #47: mientras la Secretaria no notifica la devolucion, el estudiante no conoce el resultado de la comision:
-    // sigue viendo su expediente en verificacion, sin el estado Observado ni su registro en el historial.
     public bool ResultadoOcultoPara(Rol rol) =>
         rol == Rol.Estudiante && Estado == EstadoExpediente.Observado && DevolucionPorNotificar;
 
     public EstadoExpediente EstadoVisiblePara(Rol rol) =>
         ResultadoOcultoPara(rol) ? EstadoExpediente.EnVerificacionPresidente : Estado;
 
-    // Cambio #49: la Secretaria y el presidente siempre ven al docente evaluador (el presidente lo necesita para
-    // reasignar). El estudiante lo ve solo mientras corrige tras la notificacion de la devolucion: es a quien volvera su
-    // version corregida. El docente no lo necesita (es el mismo).
     public UsuarioId? DocenteEvaluadorVisiblePara(Rol rol) => rol switch
     {
         Rol.Secretaria or Rol.Presidente => DocenteAsignadoId,
@@ -418,7 +382,7 @@ public class Expediente : RaizAgregado<ExpedienteId>
     }
 
     // El destino siempre lo decidio el estado actual; aqui se aplica y se publica el evento de dominio especifico del
-    // hecho ocurrido (Observer). Toda transicion publica exactamente un evento, de ahi la trazabilidad (RN-13).
+    // hecho ocurrido (Observer). Toda transicion publica exactamente un evento, de ahi la trazabilidad.
     private void CambiarEstado(
         EstadoExpediente destino, UsuarioId usuarioId, DateTime ahoraUtc, string? motivo,
         Func<TransicionExpediente, EventoTransicionExpediente> crearEvento)

@@ -4,8 +4,6 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// RF-22 (cambio #45): la constancia la elabora y firma la escuela; cuando la Secretaria la tiene, avisa al estudiante
-// que la recoja y el expediente concluye. El correo lo envia el observador del evento.
 public class NotificarRecojoConstanciaCasoUso(
     IExpedienteRepositorio expedientes,
     IUsuarioActual usuarioActual,

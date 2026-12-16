@@ -89,7 +89,6 @@ internal sealed class ReglaTituloFigurasArriba : ReglaBase
         for (var indice = 0; indice < parrafos.Count; indice++)
         {
             var parrafo = parrafos[indice];
-            // El logo de la caratula no es una figura del informe (cambio #57).
             if (documento.EsCaratula(parrafo) || (!parrafo.Descendants<Inline>().Any() && !parrafo.Descendants<Anchor>().Any()))
             {
                 continue;
@@ -104,7 +103,6 @@ internal sealed class ReglaTituloFigurasArriba : ReglaBase
         }
 
         var numero = 0;
-        // Una tabla en la caratula (por ejemplo, para ordenar los datos) tampoco lleva "Tabla N" (cambio #57).
         foreach (var tabla in documento.Cuerpo.Elements<Table>().Where(t => !t.Descendants<Paragraph>().Any(documento.EsCaratula)))
         {
             numero++;

@@ -12,7 +12,6 @@ public record DocenteComisionDto(Guid Id, string Nombre, string? Codigo, IReadOn
 
 public record DefinirAreasDocentePeticion(IReadOnlyList<string> Areas);
 
-// Docentes evaluadores de la comision vigente con sus areas de especializacion (pantalla del presidente, cambio #38).
 public class ConsultarDocentesComisionCasoUso(
     IConsultaConfiguracion configuracion, IPerfilDocenteRepositorio perfiles, IConsultaUsuarios usuarios)
 {
@@ -38,7 +37,6 @@ public class ConsultarDocentesComisionCasoUso(
     }
 }
 
-// El presidente marca las areas de un docente de la comision; solo se aceptan codigos del catalogo vigente (cambio #38).
 public class DefinirAreasDocenteCasoUso(
     IConsultaConfiguracion configuracion, IAreaEspecializacionRepositorio areas, IPerfilDocenteRepositorio perfiles)
 {
@@ -67,7 +65,6 @@ public class DefinirAreasDocenteCasoUso(
             await perfiles.AgregarAsync(perfil, cancelacion);
         }
 
-        // Las areas desactivadas no se muestran en pantalla; si el docente ya las tenia se conservan (cambio #38).
         var desactivadas = (await areas.ListarTodasAsync(cancelacion)).Where(a => !a.Activa).Select(a => a.Codigo).ToHashSet();
         var conservadas = perfil.Areas.Where(desactivadas.Contains);
         perfil.DefinirAreas((peticion.Areas ?? []).Concat(conservadas).Distinct());

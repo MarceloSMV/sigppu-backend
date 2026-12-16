@@ -1,6 +1,5 @@
 namespace SIGPPU.Domain.Tramite.Estados;
 
-// Secretaria revisa la completitud: devuelve al estudiante o acepta (recibe y deriva en un paso) (RF-13, RF-14).
 public sealed class EstadoPresentado : EstadoExpedienteBase
 {
     public override EstadoExpediente Nombre => EstadoExpediente.Presentado;

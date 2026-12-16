@@ -8,8 +8,6 @@ public class AsistenteIAFachada(IProveedorIA proveedor) : IAsistenteIA
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
-    // Cambio #56: la IA revisa el contenido por los mismos items de la guia con los que evalua el docente (la hoja de
-    // revision de la comision), sin la caratula (RN-16). La ubicacion de cada hallazgo es el nombre de su item.
     private static string InstruccionesRevisionContenido(IReadOnlyList<string> items) =>
         "Eres un docente de la comision de practicas preprofesionales de Ingenieria de Sistemas y revisas el informe final " +
         "de un estudiante antes de que lo envie. Revisa SOLO el contenido (no el formato) segun estos items de la guia:\n" +
@@ -36,7 +34,6 @@ public class AsistenteIAFachada(IProveedorIA proveedor) : IAsistenteIA
             .Where(h => !string.IsNullOrWhiteSpace(h.Descripcion))
             .Select(h => h with
             {
-                // Si la IA no usa el nombre de un item, el hallazgo se atribuye a General.
                 Ubicacion = items.FirstOrDefault(i => string.Equals(i, h.Ubicacion?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "General",
                 Severidad = h.Severidad == "Advertencia" ? "Advertencia" : "Sugerencia",
             })

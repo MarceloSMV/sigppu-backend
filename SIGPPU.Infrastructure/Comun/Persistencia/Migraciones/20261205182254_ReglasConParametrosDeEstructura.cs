@@ -10,7 +10,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Los subtitulos obligatorios y el orden de secciones pasan del codigo a los parametros de cada regla.
             migrationBuilder.Sql(@"UPDATE configuracion.reglas_prerrevision SET parametros_json = '{""seccion"":""Indices"",""nombre"":""Indices"",""subtitulos"":[""indice"",""indice de tablas"",""indice de figuras""]}' WHERE codigo = 'PR-07';");
             migrationBuilder.Sql(@"UPDATE configuracion.reglas_prerrevision SET parametros_json = '{""seccion"":""Introduccion"",""nombre"":""Introduccion"",""subtitulos"":[""introduccion""]}' WHERE codigo = 'PR-08';");
             migrationBuilder.Sql(@"UPDATE configuracion.reglas_prerrevision SET parametros_json = '{""seccion"":""CapituloI"",""nombre"":""Capitulo I"",""subtitulos"":[""capitulo i"",""1.1"",""1.2"",""1.3"",""1.4"",""1.5""]}' WHERE codigo = 'PR-09';");

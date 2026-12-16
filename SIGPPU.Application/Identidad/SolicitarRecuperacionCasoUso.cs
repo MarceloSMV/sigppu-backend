@@ -17,11 +17,8 @@ public class SolicitarRecuperacionCasoUso(
 {
     private static readonly TimeSpan Vigencia = TimeSpan.FromHours(1);
 
-    // Se identifica la cuenta por su codigo (estudiante, docente o Secretaria), no por el correo: varias cuentas pueden
-    // compartir correo y el codigo es unico (cambio #37). La respuesta es la misma exista o no, para no revelar codigos.
     public async Task EjecutarAsync(SolicitarRecuperacionPeticion peticion, CancellationToken cancelacion = default)
     {
-        // Solo cuentas que pueden iniciar sesion (el practicante, con su registro completo).
         if (await cuentas.BuscarPorCodigoAsync(peticion.Codigo, cancelacion) is { Cuenta.PuedeIniciarSesion: true } encontrada)
         {
             await GenerarYEnviarAsync(encontrada.Cuenta.Id, encontrada.Cuenta.Correo.Valor, cancelacion);

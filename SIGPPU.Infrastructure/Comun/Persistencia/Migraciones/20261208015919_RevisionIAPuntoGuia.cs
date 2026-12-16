@@ -8,7 +8,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
     public partial class RevisionIAPuntoGuia : Migration
     {
         /// <inheritdoc />
-        // Cambio #56: como revisa la IA cada punto de la guia; los puntos existentes quedan en Seccion.
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(

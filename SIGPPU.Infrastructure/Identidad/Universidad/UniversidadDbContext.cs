@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SIGPPU.Infrastructure.Identidad.Universidad;
 
-// Fila del padron de estudiantes de la universidad, tal como esta en su base de datos. No es una entidad de SIGPPU.
 public sealed class EstudianteUniversidadFila
 {
     public string Codigo { get; set; } = string.Empty;
@@ -16,8 +15,6 @@ public sealed class EstudianteUniversidadFila
     public string? CorreoInstitucional { get; set; }
 }
 
-// Contexto de SOLO LECTURA sobre la base de datos de la universidad (cambio #37). Es distinto de SigppuDbContext a
-// proposito: esa base no es de SIGPPU, no tiene migraciones de SIGPPU y en produccion estaria en otro servidor.
 public class UniversidadDbContext(DbContextOptions<UniversidadDbContext> opciones) : DbContext(opciones)
 {
     public const string Esquema = "universidad";
@@ -43,7 +40,6 @@ public class UniversidadDbContext(DbContextOptions<UniversidadDbContext> opcione
         });
     }
 
-    // Solo lectura: SIGPPU nunca escribe en la base de la universidad.
     public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
         throw new InvalidOperationException("La base de datos de la universidad es de solo lectura para SIGPPU.");
 

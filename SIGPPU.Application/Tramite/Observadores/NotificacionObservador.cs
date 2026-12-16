@@ -8,10 +8,10 @@ using SIGPPU.Domain.Tramite.Eventos;
 
 namespace SIGPPU.Application.Tramite.Observadores;
 
-// Observer (RF-24): avisa por correo a quien corresponde cada hecho del tramite. Corre ANTES de confirmar: deja el
+// Observer: avisa por correo a quien corresponde cada hecho del tramite. Corre ANTES de confirmar: deja el
 // correo en la bandeja de salida (contexto Notificaciones) dentro de la misma transaccion, asi el aviso existe si y
-// solo si el hecho se guardo; el envio real lo hace despues la tarea de la bandeja, con reintentos (cambio #35).
-// Cada aviso es un MensajeCorreo estructurado; el formato (HTML institucional) lo pone el adaptador (cambio #48).
+// solo si el hecho se guardo; el envio real lo hace despues la tarea de la bandeja, con reintentos.
+// Cada aviso es un MensajeCorreo estructurado; el formato (HTML institucional) lo pone el adaptador.
 public class NotificacionObservador(
     IConsultaUsuarios usuarios,
     IConsultaConfiguracion configuracion,
@@ -66,7 +66,6 @@ public class NotificacionObservador(
             Botones = [new("Corregir mi expediente", "/login")],
         }, cancelacion);
 
-    // Derivar (o Aceptar, que recibe y deriva) pone el expediente en manos de la comision.
     public async Task AlOcurrirAsync(ExpedienteDerivadoEvento evento, CancellationToken cancelacion)
     {
         var estudiante = await DescribirEstudianteAsync(evento.EstudianteId, cancelacion);
@@ -119,7 +118,6 @@ public class NotificacionObservador(
         }, cancelacion);
     }
 
-    // Cambio #49: al docente nuevo le llega como una asignacion normal; al anterior se le avisa que ya no lo tiene.
     public async Task AlOcurrirAsync(ExpedienteReasignadoEvento evento, CancellationToken cancelacion)
     {
         var estudiante = await DescribirEstudianteAsync(evento.EstudianteId, cancelacion);
@@ -213,8 +211,6 @@ public class NotificacionObservador(
         }, cancelacion);
     }
 
-    // El resultado de la comision lo comunica la Secretaria al estudiante (devolucion o constancia); por eso estos dos
-    // hechos le avisan a ella y no al estudiante (cambio #39).
     public async Task AlOcurrirAsync(ExpedienteObservadoEvento evento, CancellationToken cancelacion)
     {
         var estudiante = await DescribirEstudianteAsync(evento.EstudianteId, cancelacion);
@@ -269,7 +265,6 @@ public class NotificacionObservador(
                 "por el docente evaluador y por el presidente de la comisión.",
                 "Corrige tu informe y sube la versión corregida: volverá al mismo docente evaluador.",
             ],
-            // Cambio #49: el estudiante sabe quien es su docente evaluador (a quien volvera la version corregida).
             Datos = docente is null ? [] : [new DatoCorreo("Docente evaluador", docente)],
             Botones = [new("Ver las observaciones", "/login")],
         }, cancelacion);
@@ -299,7 +294,6 @@ public class NotificacionObservador(
         }
     }
 
-    // Se saluda al destinatario por su nombre (lo lee del contexto Identidad).
     private async Task AvisarAsync(
         UsuarioId destinatarioId, Func<MensajeCorreo> crear, CancellationToken cancelacion)
     {

@@ -17,8 +17,6 @@ public class IniciarAutorregistroEstudianteCasoUso(
     IServicioNotificaciones notificaciones)
 {
 
-    // Cambio #46: solo se registra quien la Secretaria de la Escuela habilito (tras recibir su FUTD). El padron de la
-    // universidad no se modifica; se vuelve a consultar para confirmar que sigue activo y tomar su correo vigente.
     public async Task EjecutarAsync(IniciarAutorregistroPeticion peticion, CancellationToken cancelacion = default)
     {
         var estudiante = await practicantes.BuscarPorCodigoAsync(peticion.CodigoEstudiante.Trim(), cancelacion)
@@ -55,7 +53,6 @@ public class IniciarAutorregistroEstudianteCasoUso(
                 throw new ExcepcionDominio("Tu cuenta está bloqueada. Revisa tu correo o comunícate con la Secretaría de la Escuela.");
         }
 
-        // RN-19: el agregado decide si se genera otro codigo o si la cuenta se bloquea por llegar al limite.
         var codigoPlano = CodigosAleatorios.SeisDigitos();
         if (estudiante.SolicitarNuevoCodigo(hashContrasenas.Hash(codigoPlano), reloj.UtcAhora) is null)
         {

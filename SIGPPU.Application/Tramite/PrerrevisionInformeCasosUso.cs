@@ -8,8 +8,6 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// D-29: el estudiante pide la prerrevision de su informe cuando quiere (en Borrador); el resultado queda guardado
-// y es la condicion para poder enviar el expediente a Secretaria.
 public class PrerrevisarInformeCasoUso(IExpedienteRepositorio expedientes, IServicioPrerrevision prerrevision, IUsuarioActual usuarioActual)
 {
     public async Task<PrerrevisionResumenDto> EjecutarAsync(ExpedienteId expedienteId, CancellationToken cancelacion = default)

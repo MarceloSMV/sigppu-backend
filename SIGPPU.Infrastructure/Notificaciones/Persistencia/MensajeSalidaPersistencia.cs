@@ -25,7 +25,6 @@ public class MensajeSalidaConfiguracion : IEntityTypeConfiguration<MensajeSalida
         builder.Property(m => m.FechaEnvio).HasColumnName("fecha_envio");
         builder.Property(m => m.UltimoError).HasColumnName("ultimo_error").HasMaxLength(100);
 
-        // La tarea de envio busca pendientes cuyo proximo intento ya llego.
         builder.HasIndex(m => new { m.Estado, m.ProximoIntento });
     }
 }

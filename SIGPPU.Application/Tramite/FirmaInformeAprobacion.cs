@@ -7,10 +7,6 @@ using SIGPPU.Domain.Tramite;
 
 namespace SIGPPU.Application.Tramite;
 
-// Firma del informe del docente con un codigo de 6 digitos enviado al correo: de aprobacion (cambio #45) o de
-// observaciones (cambio #55). Firman el docente evaluador (al emitir su evaluacion con su informe) y el presidente
-// (al aceptarla en nombre de la comision).
-// El codigo lo genera, envia y verifica Identidad (contrato IFirmaConCodigo); aqui solo se decide si toca firmar.
 public class SolicitarCodigoFirmaCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaUsuarios usuarios,

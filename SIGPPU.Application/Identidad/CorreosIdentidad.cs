@@ -2,8 +2,6 @@ using SIGPPU.Application.Comun.Correo;
 
 namespace SIGPPU.Application.Identidad;
 
-// Correos de la cuenta (cambio #48): codigos, recuperacion, desbloqueo, firma y habilitacion. Los tokens viajan en la
-// URL codificados (pueden tener caracteres como # o %). Ningun codigo va en el asunto: el asunto se escribe en el log (RN-16).
 internal static class CorreosIdentidad
 {
     private const string NotaSeguridad =

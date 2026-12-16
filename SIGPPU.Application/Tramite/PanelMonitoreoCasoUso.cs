@@ -30,8 +30,6 @@ public record PanelMonitoreoDto(
     IReadOnlyList<CargaDocentePanelDto> CargaDocentes,
     TiemposPanelDto Tiempos);
 
-// Cambio #48: panel de monitoreo de la Secretaria de la Escuela (y del presidente). Solo cifras y nombres; ningun
-// archivo ni dato personal mas alla del nombre y codigo que ya muestran las bandejas.
 public class PanelMonitoreoCasoUso(
     IExpedienteRepositorio expedientes,
     IConsultaUsuarios usuarios,
@@ -100,7 +98,6 @@ public class PanelMonitoreoCasoUso(
             .ToList();
     }
 
-    // Todos los docentes de la comision vigente aparecen, aunque no tengan expedientes (carga cero).
     private async Task<List<CargaDocentePanelDto>> CargaDocentesAsync(IReadOnlyList<Expediente> todos, CancellationToken cancelacion)
     {
         var comision = await configuracion.ObtenerComisionVigenteAsync(cancelacion);

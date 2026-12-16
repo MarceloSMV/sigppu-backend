@@ -2,8 +2,6 @@ using SIGPPU.Application.Prerrevision.Puertos;
 
 namespace SIGPPU.Infrastructure.Prerrevision.IA;
 
-// Falso local: no llama a ningun modelo. En la prerrevision responde "sin hallazgos"; al clasificar el informe responde
-// OTRO con un area nueva sugerida, para poder probar el flujo de crear areas sin IA real (cambio #38).
 public class ProveedorIASimulado : IProveedorIA
 {
     public const string NombreProveedor = "Simulado";

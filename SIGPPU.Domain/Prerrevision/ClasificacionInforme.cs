@@ -14,8 +14,6 @@ public enum OrigenClasificacion
     Presidente,
 }
 
-// Area de especializacion a la que corresponde un informe (codigos del catalogo de Configuracion).
-// La propone la IA y el presidente puede corregirla; se conserva lo que propuso la IA para la trazabilidad.
 public sealed class ClasificacionInforme : RaizAgregado<ClasificacionInformeId>
 {
     // Codigo de reserva del catalogo de Configuracion; se repite aqui para no depender de otro contexto.
@@ -30,7 +28,6 @@ public sealed class ClasificacionInforme : RaizAgregado<ClasificacionInformeId>
     public string? AreaSecundariaIA { get; private set; }
     public DateTime Fecha { get; private set; }
 
-    // Cuando la IA elige OTRO, propone un area nueva para el catalogo; el presidente decide si la crea (cambio #38).
     public string? AreaSugeridaNombre { get; private set; }
     public string? AreaSugeridaDescripcion { get; private set; }
 

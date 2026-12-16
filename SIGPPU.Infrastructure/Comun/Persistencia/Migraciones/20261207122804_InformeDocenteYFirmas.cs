@@ -83,8 +83,6 @@ namespace SIGPPU.Infrastructure.Comun.Persistencia.Migraciones
                 nullable: false,
                 defaultValue: new Guid("00000000-0000-0000-0000-000000000000"));
 
-            // Aprobaciones anteriores al cambio #45: la firma del docente pasa a ser la del docente evaluador (el que
-            // emitio la ultima evaluacion del expediente), con la fecha en que la emitio.
             migrationBuilder.Sql("""
                 UPDATE tramite.informes_aprobacion a
                 SET docente_evaluador_id = ev.docente_id, fecha_firma_docente = ev.fecha_emision
